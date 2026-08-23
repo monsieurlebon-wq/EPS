@@ -35,7 +35,7 @@ export const SummaryDashboard: React.FC<SummaryDashboardProps> = ({
 
   // Exportation CSV
   const exportCSV = () => {
-    const headers = ['ID', 'Date', 'Categorie', 'Titre', 'Montant (€)', 'Justificatif Archive', 'Description'];
+    const headers = ['ID', 'Date', 'Categorie', 'Titre', 'Montant (€)', 'Justificatif Archive', 'Nom Fichier', 'Description'];
     const rows = expenses.map(e => [
       e.id,
       e.date,
@@ -43,6 +43,7 @@ export const SummaryDashboard: React.FC<SummaryDashboardProps> = ({
       `"${e.title.replace(/"/g, '""')}"`,
       e.amount.toFixed(2),
       e.receiptDataUrl ? 'Oui' : 'Non',
+      `"${(e.receiptFileName || '').replace(/"/g, '""')}"`,
       `"${(e.description || '').replace(/"/g, '""')}"`
     ]);
 
@@ -56,7 +57,7 @@ export const SummaryDashboard: React.FC<SummaryDashboardProps> = ({
     document.body.removeChild(link);
   };
 
-  // Exportation PDF du Rapport
+  // Exportation PDF du Rapport complet avec intégration des photos/justificatifs
   const exportPDF = () => {
     const doc = new jsPDF();
     const primaryColor = [0, 38, 84]; // France Blue
@@ -138,10 +139,94 @@ export const SummaryDashboard: React.FC<SummaryDashboardProps> = ({
       y += 8;
     });
 
-    // Signature / Footer
+    // Signature / Footer page synthèse
     doc.setFontSize(8);
     doc.setTextColor(120, 120, 120);
     doc.text('Document généré via Frais Réels Pro Android. Conservez les pièces justificatives pendant 3 ans.', 14, 288);
+
+    // SECTION : INTÉGRATION DES PIÈCES JUSTIFICATIVES / PHOTOS
+    const expensesWithReceipts = expenses.filter(e => e.receiptDataUrl);
+
+    if (expensesWithReceipts.length > 0) {
+      doc.addPage();
+
+      doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+      doc.rect(0, 0, 210, 20, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.text('ANNEXE : PIÈCES JUSTIFICATIVES ET FACTURES ARCHIVÉES', 14, 14);
+
+      let currentY = 30;
+
+      expensesWithReceipts.forEach((exp, index) => {
+        // En-tête pour chaque facture
+        if (currentY > 200) {
+          doc.addPage();
+          currentY = 20;
+        }
+
+        const catName = TAX_CATEGORIES_INFO.find(c => c.id === exp.category)?.name || exp.category;
+
+        doc.setDrawColor(0, 38, 84);
+        doc.setFillColor(240, 244, 249);
+        doc.roundedRect(14, currentY, 182, 18, 2, 2, 'FD');
+
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(0, 38, 84);
+        doc.text(`Justificatif #${index + 1} : ${exp.title}`, 18, currentY + 7);
+
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(80, 80, 80);
+        doc.text(`Date : ${new Date(exp.date).toLocaleDateString('fr-FR')} | Catégorie : ${catName} | Montant : ${exp.amount.toFixed(2)} €`, 18, currentY + 13);
+
+        currentY += 22;
+
+        // Si la pièce est une image (DataURL image/png, image/jpeg, etc.)
+        if (exp.receiptDataUrl && exp.receiptDataUrl.startsWith('data:image/')) {
+          try {
+            // Insérer l'image dans le PDF
+            const imgProps = doc.getImageProperties(exp.receiptDataUrl);
+            const pdfWidth = 182;
+            const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+
+            // Limiter la hauteur de l'image pour qu'elle tienne sur la page
+            const maxHeight = 120;
+            const finalHeight = Math.min(pdfHeight, maxHeight);
+            const finalWidth = (imgProps.width * finalHeight) / imgProps.height;
+
+            if (currentY + finalHeight > 280) {
+              doc.addPage();
+              currentY = 20;
+            }
+
+            doc.addImage(
+              exp.receiptDataUrl,
+              'JPEG',
+              (210 - finalWidth) / 2,
+              currentY,
+              finalWidth,
+              finalHeight
+            );
+
+            currentY += finalHeight + 15;
+          } catch (e) {
+            console.error("Erreur lors de l'insertion de l'image dans le PDF:", e);
+            doc.setTextColor(200, 0, 0);
+            doc.text("[Image non lisible ou format non supporté dans le rapport PDF]", 18, currentY + 10);
+            currentY += 20;
+          }
+        } else {
+          // Document PDF ou autre format non-image
+          doc.setFontSize(9);
+          doc.setTextColor(100, 100, 100);
+          doc.text(`[Document joint archivé au format PDF : ${exp.receiptFileName || 'Facture_Jointe.pdf'}]`, 18, currentY + 5);
+          currentY += 15;
+        }
+      });
+    }
 
     doc.save(`Frais_Reels_Impots_Annee_Fiscale_2026.pdf`);
   };
@@ -219,12 +304,12 @@ export const SummaryDashboard: React.FC<SummaryDashboardProps> = ({
             onClick={exportPDF}
             className="px-3 py-2 bg-france-blue text-white rounded-xl text-xs font-bold shadow-xs hover:bg-blue-900 flex items-center gap-1"
           >
-            <Download className="w-3.5 h-3.5" /> PDF
+            <Download className="w-3.5 h-3.5" /> PDF avec Justificatifs
           </button>
         </div>
 
         <p className="text-[11px] text-gray-500 leading-normal">
-          💡 En inscrivant ce montant en case 1AK sur impots.gouv.fr lors de la déclaration 2026, n'oubliez pas de conserver vos factures enregistrées dans l'application pendant 3 ans.
+          💡 En inscrivant ce montant en case 1AK sur impots.gouv.fr lors de la déclaration 2026, l'export PDF inclut désormais toutes vos pièces justificatives imprimées en annexe.
         </p>
       </div>
 
