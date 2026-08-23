@@ -50,7 +50,7 @@ export const SummaryDashboard: React.FC<SummaryDashboardProps> = ({
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Frais_Reels_Impots_${new Date().getFullYear()}.csv`);
+    link.setAttribute('download', `Frais_Reels_Impots_Annee_Fiscale_2026.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -72,14 +72,14 @@ export const SummaryDashboard: React.FC<SummaryDashboardProps> = ({
 
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
-    doc.text(`Rapport Justificatif Impôts - Année ${new Date().getFullYear()}`, 14, 26);
+    doc.text(`Rapport Justificatif Impôts - ANNÉE FISCALE 2026`, 14, 26);
     doc.text(`Généré le : ${new Date().toLocaleDateString('fr-FR')}`, 140, 26);
 
     // Résumé
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
-    doc.text('SYNTHÈSE DE LA DÉCLARATION (CASE 1AK / 1BK)', 14, 46);
+    doc.text('SYNTHÈSE DE LA DÉCLARATION 2026 (CASE 1AK / 1BK)', 14, 46);
 
     doc.setDrawColor(200, 200, 200);
     doc.setFillColor(245, 247, 250);
@@ -87,7 +87,7 @@ export const SummaryDashboard: React.FC<SummaryDashboardProps> = ({
 
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
-    doc.text(`Montant Total à Déclarer aux Impôts :`, 20, 60);
+    doc.text(`Montant Total à Déclarer aux Impôts 2026 :`, 20, 60);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(14);
     doc.setTextColor(0, 38, 84);
@@ -143,7 +143,7 @@ export const SummaryDashboard: React.FC<SummaryDashboardProps> = ({
     doc.setTextColor(120, 120, 120);
     doc.text('Document généré via Frais Réels Pro Android. Conservez les pièces justificatives pendant 3 ans.', 14, 288);
 
-    doc.save(`Frais_Reels_Impots_${new Date().getFullYear()}.pdf`);
+    doc.save(`Frais_Reels_Impots_Annee_Fiscale_2026.pdf`);
   };
 
   return (
@@ -164,7 +164,7 @@ export const SummaryDashboard: React.FC<SummaryDashboardProps> = ({
             </h2>
           </div>
           <span className="text-[10px] uppercase font-bold bg-white/20 px-2 py-0.5 rounded">
-            Simulation 2024
+            Fiscale 2026
           </span>
         </div>
 
@@ -172,7 +172,7 @@ export const SummaryDashboard: React.FC<SummaryDashboardProps> = ({
           {simulation.isFraisReelsAdvantageous ? (
             <>
               Vos frais réels accumulés (<strong>{simulation.totalFraisReels.toLocaleString('fr-FR')} €</strong>) dépassent l'abattement automatique de 10% (<strong>{simulation.standardDeduction10.toLocaleString('fr-FR')} €</strong>).
-              Vous réduisez votre revenu imposable de <strong>+{simulation.fraisReelsGain.toLocaleString('fr-FR')} €</strong> !
+              Vous réduisez votre revenu imposable 2026 de <strong>+{simulation.fraisReelsGain.toLocaleString('fr-FR')} €</strong> !
             </>
           ) : (
             <>
@@ -201,7 +201,7 @@ export const SummaryDashboard: React.FC<SummaryDashboardProps> = ({
         <div className="flex items-center justify-between border-b border-gray-100 pb-2">
           <h3 className="font-bold text-xs text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-france-blue" />
-            Déclaration Impôts (Case 1AK / 1BK)
+            Déclaration Impôts 2026 (Case 1AK / 1BK)
           </h3>
           <span className="text-[10px] bg-blue-50 text-france-blue font-bold px-2 py-0.5 rounded-full">
             Cerfa 2042
@@ -224,7 +224,7 @@ export const SummaryDashboard: React.FC<SummaryDashboardProps> = ({
         </div>
 
         <p className="text-[11px] text-gray-500 leading-normal">
-          💡 En inscrivant ce montant en case 1AK sur impots.gouv.fr, n'oubliez pas de conserver vos factures enregistrées dans l'application pendant 3 ans.
+          💡 En inscrivant ce montant en case 1AK sur impots.gouv.fr lors de la déclaration 2026, n'oubliez pas de conserver vos factures enregistrées dans l'application pendant 3 ans.
         </p>
       </div>
 

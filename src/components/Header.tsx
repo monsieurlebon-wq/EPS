@@ -16,7 +16,7 @@ export const Header: React.FC<HeaderProps> = ({ totalAmount }) => {
           <div>
             <h1 className="font-bold text-base leading-tight tracking-wide">Frais Réels Pro</h1>
             <p className="text-xs text-blue-200 flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3 text-green-400" /> Impôts Français 2024/2025
+              <ShieldCheck className="w-3 h-3 text-green-400" /> Année Fiscale 2026
             </p>
           </div>
         </div>

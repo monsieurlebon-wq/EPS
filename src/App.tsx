@@ -112,7 +112,7 @@ export function App() {
                 <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm space-y-3">
                   <div className="flex items-center gap-2 text-france-blue border-b pb-2">
                     <Calculator className="w-5 h-5" />
-                    <h2 className="font-bold text-base">Barème Kilométrique Impôts 2024</h2>
+                    <h2 className="font-bold text-base">Barème Kilométrique Impôts - Fiscale 2026</h2>
                   </div>
                   <p className="text-xs text-gray-600 leading-relaxed">
                     Le barème kilométrique officiel permet de déduire les frais de transport (carburant, assurance, amortissement, entretien).

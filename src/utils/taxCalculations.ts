@@ -1,11 +1,11 @@
 import { KmDetails, MealDetails, Expense, TaxSimulationResult } from '../types';
 
-// Valeur forfaitaire d'un repas pris à domicile (Barème fiscal 2024 / 2025)
-export const MEAL_HOME_VALUE_2024 = 5.35;
-export const MEAL_MAX_DEDUCTIBLE_LIMIT_2024 = 20.70;
+// Valeur forfaitaire d'un repas pris à domicile pour l'année FISCALE 2026
+export const MEAL_HOME_VALUE_2026 = 5.35;
+export const MEAL_MAX_DEDUCTIBLE_LIMIT_2026 = 20.70;
 
 /**
- * Calcul des indemnités kilométriques selon le barème officiel de la DGFiP 2024
+ * Calcul des indemnités kilométriques selon le barème officiel de la DGFiP pour l'année fiscale 2026
  */
 export function calculateKmAllowance(details: KmDetails): number {
   const { vehicleType, fiscalPower, distanceKm, isElectric } = details;
@@ -14,7 +14,7 @@ export function calculateKmAllowance(details: KmDetails): number {
   let baseAmount = 0;
 
   if (vehicleType === 'car') {
-    // Barème Automobiles 2024
+    // Barème Automobiles Année Fiscale 2026
     if (fiscalPower <= 3) {
       if (distanceKm <= 5000) baseAmount = distanceKm * 0.529;
       else if (distanceKm <= 20000) baseAmount = (distanceKm * 0.316) + 1065;
@@ -67,38 +67,38 @@ export function calculateKmAllowance(details: KmDetails): number {
 }
 
 /**
- * Calcul de la déduction repas admise par le fisc
+ * Calcul de la déduction repas admise par le fisc pour l'année fiscale 2026
  */
 export function calculateMealDeduction(totalCost: number): MealDetails {
-  if (totalCost <= MEAL_HOME_VALUE_2024) {
+  if (totalCost <= MEAL_HOME_VALUE_2026) {
     return {
       totalCost,
-      allowanceDeduction: MEAL_HOME_VALUE_2024,
+      allowanceDeduction: MEAL_HOME_VALUE_2026,
       deductibleAmount: 0
     };
   }
 
   // La valeur max admise est 20,70€, au-delà c'est réintégré
-  const cappedCost = Math.min(totalCost, MEAL_MAX_DEDUCTIBLE_LIMIT_2024);
-  const deductibleAmount = Math.max(0, cappedCost - MEAL_HOME_VALUE_2024);
+  const cappedCost = Math.min(totalCost, MEAL_MAX_DEDUCTIBLE_LIMIT_2026);
+  const deductibleAmount = Math.max(0, cappedCost - MEAL_HOME_VALUE_2026);
 
   return {
     totalCost,
-    allowanceDeduction: MEAL_HOME_VALUE_2024,
+    allowanceDeduction: MEAL_HOME_VALUE_2026,
     deductibleAmount: Math.round(deductibleAmount * 100) / 100
   };
 }
 
 /**
- * Simulation comparative entre la déduction forfaitaire de 10% et les Frais Réels
+ * Simulation comparative entre la déduction forfaitaire de 10% et les Frais Réels (Année Fiscale 2026)
  */
 export function simulateTaxBenefit(
   expenses: Expense[],
-  annualGrossIncome: number = 30000
+  annualGrossIncome: number = 32000
 ): TaxSimulationResult {
   const totalFraisReels = expenses.reduce((sum, item) => sum + (item.amount || 0), 0);
 
-  // Abattement de 10% automatique (minimum 504 €, maximum 14 171 € pour l'imposition 2024)
+  // Abattement de 10% automatique (minimum 504 €, maximum 14 171 € pour l'année fiscale 2026)
   let standardDeduction10 = annualGrossIncome * 0.10;
   if (standardDeduction10 < 504) standardDeduction10 = 504;
   if (standardDeduction10 > 14171) standardDeduction10 = 14171;

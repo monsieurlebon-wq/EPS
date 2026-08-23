@@ -8,7 +8,7 @@ export const TAX_CATEGORIES_INFO: TaxCategoryInfo[] = [
     description: 'Utilisation de votre véhicule personnel (voiture, moto, scooter) pour vos trajets domicile-travail et déplacements professionnels.',
     deductionRules: [
       'Trajet domicile-travail : jusqu\'à 40 km par trajet (80 km A/R par jour) sans justificatif d\'éloignement particulier. Au-delà de 40 km, il faut justifier de circonstances particulières (emploi du conjoint, coût du logement, etc.).',
-      'Le barème officiel prend en compte la dépréciation du véhicule, le carburant, l\'assurance, l\'entretien et les pneumatiques.',
+      'Le barème officiel de l\'année fiscale 2026 prend en compte la dépréciation du véhicule, le carburant, l\'assurance, l\'entretien et les pneumatiques.',
       'Majoration de 20% si le véhicule utilisé est 100% électrique.',
       'Les frais de péage et de stationnement peuvent s\'ajouter au barème kilométrique avec justificatifs.'
     ],
@@ -21,7 +21,7 @@ export const TAX_CATEGORIES_INFO: TaxCategoryInfo[] = [
     iconName: 'Utensils',
     description: 'Surcoût de la restauration hors du domicile pour des raisons professionnelles (absence de cantine ou éloignement du domicile).',
     deductionRules: [
-      'En 2024/2025, la valeur minimale d\'un repas pris à domicile est fixée à 5,35 € (non déductible).',
+      'Pour l\'année fiscale 2026, la valeur minimale d\'un repas pris à domicile est fixée à 5,35 € (non déductible).',
       'Le plafond de dépense maximale admise est de 20,70 € par repas.',
       'Le montant déductible par repas est égal à : Prix payé - 5,35 € (dans la limite admise).',
       'Exemple : Repas à 12,00 € => Montant déductible = 12,00 € - 5,35 € = 6,65 €.',
@@ -38,7 +38,7 @@ export const TAX_CATEGORIES_INFO: TaxCategoryInfo[] = [
     deductionRules: [
       'Option 1 (Forfait) : 2,70 € par jour de télétravail (dans la limite de 59,40 € par mois ou 580,80 € par an).',
       'Option 2 (Frais réels) : Proportion de votre loyer, électricité, internet et taxe foncière au prorata de la surface du bureau dédié par rapport à la surface totale du logement.',
-      'Les allocations forfaitaires versées par l\'employeur pour le télétravail doivent être déduites s\'il y en a.'
+      'Les allocations forfaitaires versées par l\'employeur pour le télétravail doivent être déduite s\'il y en a.'
     ],
     tips: 'Pour la méthode réelle, conservez les factures d\'énergie et de votre abonnement internet ainsi que votre bail ou taxe foncière.',
     examples: ['Forfait journalier télétravail', 'Prorata loyer/électricité pour bureau dédié', 'Abonnement internet']

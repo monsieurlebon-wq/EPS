@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Expense, ExpenseCategory, KmDetails } from '../types';
 import { TAX_CATEGORIES_INFO } from '../constants/taxCategories';
-import { calculateKmAllowance, calculateMealDeduction, MEAL_HOME_VALUE_2024 } from '../utils/taxCalculations';
+import { calculateKmAllowance, calculateMealDeduction, MEAL_HOME_VALUE_2026 } from '../utils/taxCalculations';
 import { Camera, Upload, Trash2, Save, AlertCircle, FileCheck, Info } from 'lucide-react';
 
 interface ExpenseFormProps {
@@ -243,7 +243,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
           {category === 'km' && (
             <div className="bg-blue-50/60 border border-blue-200 rounded-xl p-3.5 space-y-3">
               <h3 className="text-xs font-bold text-france-blue uppercase tracking-wider">
-                Calculateur Barème Kilométrique Officiel
+                Calculateur Barème Kilométrique Officiel 2026
               </h3>
 
               <div className="grid grid-cols-2 gap-2">
@@ -331,7 +331,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
                 />
               </div>
               <p className="text-[11px] text-amber-800">
-                • Forfait non déductible (repas domicile) : <strong>{MEAL_HOME_VALUE_2024} €</strong><br />
+                • Forfait non déductible (repas domicile) : <strong>{MEAL_HOME_VALUE_2026} €</strong><br />
                 • Montant déductible retenu : <strong>{amount || 0} €</strong>
               </p>
             </div>
