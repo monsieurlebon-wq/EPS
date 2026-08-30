@@ -10,309 +10,242 @@ import {
 } from '../types';
 
 const STORAGE_KEYS = {
-  EVENTS: 'as_app_events_v1',
-  REGISTRATIONS: 'as_app_registrations_v1',
-  ANNOUNCEMENTS: 'as_app_announcements_v1',
-  RESULTS: 'as_app_results_v1',
-  DOCUMENTS: 'as_app_documents_v1',
-  CONFIG: 'as_app_config_v1',
+  EVENTS: 'as_app_events_v2',
+  REGISTRATIONS: 'as_app_registrations_v2',
+  ANNOUNCEMENTS: 'as_app_announcements_v2',
+  RESULTS: 'as_app_results_v2',
+  DOCUMENTS: 'as_app_documents_v2',
+  CONFIG: 'as_app_config_v2',
 };
 
-// Initial Config
+// Initial Config for Lycée Professionnel L'Horizon / Ramassamy
 const DEFAULT_CONFIG: ASConfig = {
-  schoolName: 'Collège & Lycée Jean Moulin',
-  asName: 'Association Sportive Moulin-EPS',
-  unssDistrict: 'District UNSS Métropole',
-  adminCode: 'EPS2025',
-  teachers: ['Mme Dupont', 'M. Martin', 'M. Bernard', 'Mme Leroy'],
+  schoolName: "Lycée Professionnel L'Horizon / Ramassamy",
+  asName: "AS LP L'Horizon - Ramassamy",
+  unssDistrict: "District UNSS Lycées Professionnels",
+  adminCode: "EPS2025",
+  teachers: ["Mme Dupont", "M. Martin", "M. Bernard", "Mme Leroy"],
 };
 
 // Initial Demo Data
 const INITIAL_EVENTS: ASEvent[] = [
   {
-    id: 'evt-1',
-    title: 'Championnat District Futsal Collège',
-    sport: 'Futsal',
-    eventType: 'mercredi_rencontre',
-    date: getFutureDate(2), // 2 days from today
-    startTime: '13:15',
-    endTime: '17:00',
-    location: 'Gymnase de la Canardières - Lyon',
-    transportType: 'bus',
-    maxSeats: 20,
-    responsibleTeacher: 'M. Martin',
-    description: 'Phase de qualification district pour les catégories Minimes Garçons et Benjamins. Maillot AS fourni sur place.',
-    pickupLocations: ['Portail Principal du Collège (13h15)', 'Parking du Gymnase (13h40)'],
-    categoriesAllowed: ['BG', 'MG'],
+    id: "evt-1",
+    title: "Championnat District Futsal Lycée Pro",
+    sport: "Futsal",
+    eventType: "mercredi_rencontre",
+    date: getFutureDate(2),
+    startTime: "13:15",
+    endTime: "17:00",
+    location: "Gymnase L'Horizon / Ramassamy",
+    transportType: "sur_place",
+    maxSeats: 24,
+    responsibleTeacher: "M. Martin",
+    description: "Phase de qualification district pour les catégories Cadets et Juniors. Maillots officiels fournis sur place.",
+    pickupLocations: ["Rendez-vous devant le Gymnase du Lycée (13h10)"],
+    categoriesAllowed: ["CG", "CF", "JG", "JF"],
     isCancelled: false,
     isArchived: false,
   },
   {
-    id: 'evt-2',
-    title: 'Rencontre Amicale Badminton Duo & Simple',
-    sport: 'Badminton',
-    eventType: 'mercredi_rencontre',
-    date: getFutureDate(5), // 5 days from today
-    startTime: '13:30',
-    endTime: '16:30',
-    location: 'Gymnase du Lycée Jean Moulin',
-    transportType: 'sur_place',
+    id: "evt-2",
+    title: "Rencontre Amicale Badminton Duo & Simple",
+    sport: "Badminton",
+    eventType: "mercredi_rencontre",
+    date: getFutureDate(5),
+    startTime: "13:30",
+    endTime: "16:30",
+    location: "Complexe Sportif Municipal",
+    transportType: "bus",
     maxSeats: 32,
-    responsibleTeacher: 'Mme Dupont',
-    description: 'Tournoi amical ouvert à toutes les catégories (Benjamins à Juniors). Raquettes et volants fournis par l\'AS. Prévoir une gourde et de vraies baskets de salle.',
-    pickupLocations: ['Directement au Gymnase du Lycée'],
-    categoriesAllowed: ['BG', 'BF', 'MG', 'MF', 'CG', 'CF'],
+    responsibleTeacher: "Mme Dupont",
+    description: "Tournoi amical ouvert à toutes les catégories du lycée. Raquettes et volants fournis par l'AS. Baskets d'intérieur obligatoires.",
+    pickupLocations: ["Bus devant le portail LP L'Horizon (13h15)"],
+    categoriesAllowed: ["CG", "CF", "JG", "JF"],
     isCancelled: false,
     isArchived: false,
   },
   {
-    id: 'evt-3',
-    title: 'Cross Académique UNSS - Qualificatif France',
-    sport: 'Athlétisme / Cross',
-    eventType: 'mercredi_rencontre',
+    id: "evt-3",
+    title: "Cross Académique UNSS - Qualificatif France",
+    sport: "Athlétisme / Cross",
+    eventType: "mercredi_rencontre",
     date: getFutureDate(9),
-    startTime: '11:45',
-    endTime: '17:30',
-    location: 'Parc Départemental Parilly',
-    transportType: 'bus',
-    maxSeats: 45,
-    responsibleTeacher: 'M. Bernard',
-    description: 'Grand Cross académique. Pique-nique à prévoir. Départ impératif du bus à 11h45 devant le collège après la récréation.',
-    pickupLocations: ['Portail Principal (11h45)'],
-    categoriesAllowed: ['BG', 'BF', 'MG', 'MF', 'CG', 'CF', 'JG', 'JF'],
+    startTime: "11:45",
+    endTime: "17:30",
+    location: "Parc Régional des Sports",
+    transportType: "bus",
+    maxSeats: 40,
+    responsibleTeacher: "M. Bernard",
+    description: "Grand Cross académique lycées pro. Pique-nique à prévoir. Départ du bus à 11h45 devant le lycée.",
+    pickupLocations: ["Portail Principal LP L'Horizon (11h45)"],
+    categoriesAllowed: ["CG", "CF", "JG", "JF"],
     isCancelled: false,
     isArchived: false,
   },
   {
-    id: 'evt-4',
-    title: 'Entraînement Escalade & Bloc Hebdomadaire',
-    sport: 'Escalade',
-    eventType: 'entrainement',
+    id: "evt-4",
+    title: "Entraînement Escalade & Bloc Hebdomadaire",
+    sport: "Escalade",
+    eventType: "entrainement",
     date: getFutureDate(1),
-    startTime: '12:45',
-    endTime: '14:15',
-    location: 'Salle d\'Escalade Mur Pasteur',
-    transportType: 'sur_place',
-    maxSeats: 15,
-    responsibleTeacher: 'Mme Leroy',
-    description: 'Séance technique assurage et ouvertures de voies. Matériel (chaussons, baudriers) prêté.',
-    pickupLocations: ['Rendez-vous devant la salle à 12h40'],
-    categoriesAllowed: ['BG', 'BF', 'MG', 'MF'],
+    startTime: "12:45",
+    endTime: "14:15",
+    location: "Salle d'Escalade du Lycée Ramassamy",
+    transportType: "sur_place",
+    maxSeats: 16,
+    responsibleTeacher: "Mme Leroy",
+    description: "Séance technique assurage et ouvertures de voies. Matériel (chaussons, baudriers) prêté par le lycée.",
+    pickupLocations: ["Rendez-vous à la salle d'escalade à 12h40"],
+    categoriesAllowed: ["CG", "CF", "JG", "JF"],
     isCancelled: false,
     isArchived: false,
   },
-  {
-    id: 'evt-5',
-    title: 'Stage de Formation Jeunes Officiels & Arbitres',
-    sport: 'Handball & Basket',
-    eventType: 'stage',
-    date: getPastDate(7),
-    startTime: '13:30',
-    endTime: '16:30',
-    location: 'Gymnase Central',
-    transportType: 'sur_place',
-    maxSeats: 25,
-    responsibleTeacher: 'M. Martin',
-    description: 'Formation arbitrage théorique et pratique. Validation de la certification District.',
-    pickupLocations: ['Gymnase Central'],
-    categoriesAllowed: ['MG', 'MF', 'CG', 'CF'],
-    isCancelled: false,
-    isArchived: true,
-  }
 ];
 
 const INITIAL_REGISTRATIONS: Registration[] = [
   {
-    id: 'reg-1',
-    eventId: 'evt-1',
-    studentLastName: 'Lefebvre',
-    studentFirstName: 'Lucas',
-    studentClass: '4ème B',
-    category: 'MG',
-    pickupLocation: 'Portail Principal du Collège (13h15)',
-    emergencyPhone: '06 12 34 56 78',
+    id: "reg-1",
+    eventId: "evt-1",
+    studentLastName: "Lefebvre",
+    studentFirstName: "Lucas",
+    studentClass: "2nde Pro A",
+    category: "CG",
+    pickupLocation: "Rendez-vous devant le Gymnase du Lycée (13h10)",
+    emergencyPhone: "06 12 34 56 78",
     parentConsent: true,
     registeredAt: new Date(Date.now() - 86400000 * 3).toISOString(),
-    status: 'registered',
-    attendanceStatus: 'present',
+    status: "registered",
+    attendanceStatus: "present",
   },
   {
-    id: 'reg-2',
-    eventId: 'evt-1',
-    studentLastName: 'Benali',
-    studentFirstName: 'Sami',
-    studentClass: '3ème A',
-    category: 'MG',
-    pickupLocation: 'Portail Principal du Collège (13h15)',
-    emergencyPhone: '06 98 76 54 32',
+    id: "reg-2",
+    eventId: "evt-1",
+    studentLastName: "Benali",
+    studentFirstName: "Sami",
+    studentClass: "1ère Pro Elec",
+    category: "CG",
+    pickupLocation: "Rendez-vous devant le Gymnase du Lycée (13h10)",
+    emergencyPhone: "06 98 76 54 32",
     parentConsent: true,
     registeredAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-    status: 'registered',
-    attendanceStatus: 'present',
+    status: "registered",
+    attendanceStatus: "present",
   },
   {
-    id: 'reg-3',
-    eventId: 'evt-1',
-    studentLastName: 'Dubois',
-    studentFirstName: 'Enzo',
-    studentClass: '5ème C',
-    category: 'BG',
-    pickupLocation: 'Parking du Gymnase (13h40)',
-    emergencyPhone: '07 11 22 33 44',
+    id: "reg-3",
+    eventId: "evt-1",
+    studentLastName: "Dubois",
+    studentFirstName: "Enzo",
+    studentClass: "Term Pro MVA",
+    category: "JG",
+    pickupLocation: "Rendez-vous devant le Gymnase du Lycée (13h10)",
+    emergencyPhone: "07 11 22 33 44",
     parentConsent: true,
     registeredAt: new Date(Date.now() - 86400000 * 1).toISOString(),
-    status: 'registered',
-    attendanceStatus: 'late',
-    attendanceNote: 'Arrivé à 13h50 direct au gymnase',
+    status: "registered",
+    attendanceStatus: "late",
+    attendanceNote: "Arrivé à 13h25 direct au gymnase",
   },
   {
-    id: 'reg-4',
-    eventId: 'evt-1',
-    studentLastName: 'Moreau',
-    studentFirstName: 'Théo',
-    studentClass: '4ème B',
-    category: 'MG',
-    pickupLocation: 'Portail Principal du Collège (13h15)',
-    emergencyPhone: '06 55 44 33 22',
+    id: "reg-4",
+    eventId: "evt-1",
+    studentLastName: "Moreau",
+    studentFirstName: "Théo",
+    studentClass: "2nde Pro B",
+    category: "CG",
+    pickupLocation: "Rendez-vous devant le Gymnase du Lycée (13h10)",
+    emergencyPhone: "06 55 44 33 22",
     parentConsent: true,
     registeredAt: new Date(Date.now() - 40000000).toISOString(),
-    status: 'registered',
-    attendanceStatus: 'absent',
-    attendanceNote: 'Malade - prévenu par SMS',
+    status: "registered",
+    attendanceStatus: "absent",
+    attendanceNote: "Malade - prévenu par SMS",
   },
   {
-    id: 'reg-5',
-    eventId: 'evt-2',
-    studentLastName: 'Rousseau',
-    studentFirstName: 'Emma',
-    studentClass: '3ème C',
-    category: 'MF',
-    pickupLocation: 'Directement au Gymnase du Lycée',
-    emergencyPhone: '06 77 88 99 00',
+    id: "reg-5",
+    eventId: "evt-2",
+    studentLastName: "Rousseau",
+    studentFirstName: "Emma",
+    studentClass: "1ère Pro ASSP",
+    category: "CF",
+    pickupLocation: "Bus devant le portail LP L'Horizon (13h15)",
+    emergencyPhone: "06 77 88 99 00",
     parentConsent: true,
     registeredAt: new Date(Date.now() - 50000000).toISOString(),
-    status: 'registered',
-    attendanceStatus: 'pending',
-  },
-  {
-    id: 'reg-6',
-    eventId: 'evt-2',
-    studentLastName: 'Garnier',
-    studentFirstName: 'Léa',
-    studentClass: '6ème A',
-    category: 'BF',
-    pickupLocation: 'Directement au Gymnase du Lycée',
-    emergencyPhone: '06 44 33 22 11',
-    parentConsent: true,
-    registeredAt: new Date(Date.now() - 30000000).toISOString(),
-    status: 'registered',
-    attendanceStatus: 'pending',
+    status: "registered",
+    attendanceStatus: "pending",
   },
 ];
 
 const INITIAL_ANNOUNCEMENTS: Announcement[] = [
   {
-    id: 'ann-1',
-    title: '🚨 ATTENTION - Modification Horaires Bus Mercredi Futsal',
-    content: 'En raison de travaux sur le secteur du gymnase, le bus partira à 13h15 tapantes devant le portail principal. Soyez présents à 13h05 pour l\'émargement.',
-    category: 'urgent',
-    priority: 'high',
+    id: "ann-1",
+    title: "🚨 Bienvenue sur l'Espace AS du LP L'Horizon / Ramassamy !",
+    content: "Retrouvez chaque semaine le programme des entraînements et rencontres du mercredi. Inscriptions en ligne ouvertes à tous les élèves du lycée.",
+    category: "urgent",
+    priority: "high",
     date: getPastDate(0),
-    author: 'M. Martin (EPS)',
+    author: "Équipe EPS LP L'Horizon",
     pinned: true,
   },
   {
-    id: 'ann-2',
-    title: '🏆 Résultats d\'exception au Cross District UNSS !',
-    content: 'Félicitations à l\'équipe Minimes Filles qui termine à la 1ère place du classement général ! Qualifiées pour les championnats académiques du mois prochain.',
-    category: 'resultat',
-    priority: 'normal',
+    id: "ann-2",
+    title: "🏆 Victoire au Championnat District Futsal !",
+    content: "Bravo à l'équipe Cadets du LP L'Horizon / Ramassamy qui s'empare de la 1ère place du tournoi district ! Qualification acquise pour la phase finale académique.",
+    category: "resultat",
+    priority: "normal",
     date: getPastDate(3),
-    author: 'Mme Dupont (EPS)',
-    pinned: false,
-  },
-  {
-    id: 'ann-3',
-    title: '☀️ Entraînement de Raids Multi-sports & VTT',
-    content: 'Pensez à faire vérifier vos casques et VTT avant la rencontre du mercredi 18. Certificat et gourde obligatoire.',
-    category: 'info',
-    priority: 'normal',
-    date: getPastDate(5),
-    author: 'M. Bernard (EPS)',
+    author: "Mme Dupont (EPS)",
     pinned: false,
   },
 ];
 
 const INITIAL_RESULTS: CompetitionResult[] = [
   {
-    id: 'res-1',
-    title: 'Championnat District Handball Minimes Garçons',
-    sport: 'Handball',
-    date: getPastDate(12),
-    level: 'district',
-    rank: '1ère Place 🏆 (Champion District)',
-    summary: 'Matchs intenses contre 5 collèges voisins. Victoire 14-11 en finale contre le Collège Victor Hugo !',
-    participants: ['Lucas Lefebvre', 'Sami Benali', 'Enzo Dubois', 'Théo Moreau', 'Nathan Petit', 'Hugo Laurent'],
+    id: "res-1",
+    title: "Championnat District Futsal Lycées Pro",
+    sport: "Futsal",
+    date: getPastDate(10),
+    level: "district",
+    rank: "1ère Place 🏆 (Champion District)",
+    summary: "Parcours sans faute de nos élèves en finale district lycées professionnels !",
+    participants: ["Lucas Lefebvre", "Sami Benali", "Enzo Dubois", "Théo Moreau"],
     podium: [
-      { rank: 1, name: 'AS Collège Jean Moulin (Lyon)' },
-      { rank: 2, name: 'AS Collège Victor Hugo' },
-      { rank: 3, name: 'AS Collège Lamartine' },
-    ],
-  },
-  {
-    id: 'res-2',
-    title: 'Cross Départemental UNSS 2025',
-    sport: 'Athlétisme',
-    date: getPastDate(25),
-    level: 'departemental',
-    rank: 'Médaille de Bronze par équipe 🥉',
-    summary: 'Belle performance d\'ensemble sous une pluie battante au Parc Parilly. Mention spéciale à Emma Rousseau (4ème en individuel).',
-    participants: ['Emma Rousseau', 'Léa Garnier', 'Clara Vincent', 'Mathilde Bonnet'],
-    podium: [
-      { rank: 1, name: 'Collège Bellecombe' },
-      { rank: 2, name: 'Lycée Ampère' },
-      { rank: 3, name: 'AS Collège Jean Moulin' },
+      { rank: 1, name: "LP L'Horizon / Ramassamy" },
+      { rank: 2, name: "Lycée Professionnel Le Verger" },
+      { rank: 3, name: "Lycée Pro Saint-Paul" },
     ],
   },
 ];
 
 const INITIAL_DOCUMENTS: ASDocument[] = [
   {
-    id: 'doc-1',
-    title: 'Fiche d\'Adhésion & Inscription AS 2024-2025',
-    description: 'Document officiel à compléter par les parents et l\'élève pour valider la licence UNSS.',
-    category: 'inscription',
-    fileType: 'pdf',
-    updatedAt: '2024-09-01',
-    contentTemplate: 'FORMULAIRE OFFICIEL D\'INSCRIPTION A L\'ASSOCIATION SPORTIVE\n...'
+    id: "doc-1",
+    title: "Fiche d'Adhésion & Licence UNSS LP L'Horizon / Ramassamy",
+    description: "Document officiel à remplir par l'élève et les responsables légaux pour valider l'inscription à l'AS.",
+    category: "inscription",
+    fileType: "pdf",
+    updatedAt: "2024-09-01",
   },
   {
-    id: 'doc-2',
-    title: 'Autorisation Parentale de Droit à l\'Image & Transport',
-    description: 'Autorisation légale pour les déplacements en bus, minibus, et la diffusion des photos de compétitions.',
-    category: 'autorisation',
-    fileType: 'pdf',
-    updatedAt: '2024-09-01',
+    id: "doc-2",
+    title: "Autorisation Parentale Droit à l'Image & Déplacements Bus",
+    description: "Autorisation pour les transports et la diffusion des photos lors des compétitions UNSS.",
+    category: "autorisation",
+    fileType: "pdf",
+    updatedAt: "2024-09-01",
   },
   {
-    id: 'doc-3',
-    title: 'Questionnaire de Santé UNSS & Fiche Urgence',
-    description: 'Questionnaire médical confidentiel remplaçant le certificat médical si réponse négative.',
-    category: 'sante',
-    fileType: 'pdf',
-    updatedAt: '2024-09-01',
-  },
-  {
-    id: 'doc-4',
-    title: 'Charte & Règlement Intérieur de l\'AS',
-    description: 'Engagements de l\'élève licencié (assiduité, fair-play, respect du matériel et tenue sport).',
-    category: 'reglement',
-    fileType: 'pdf',
-    updatedAt: '2024-09-01',
+    id: "doc-3",
+    title: "Questionnaire de Santé UNSS & Fiche Urgence",
+    description: "Fiche confidentielle santé pour l'encadrement des activités sportives.",
+    category: "sante",
+    fileType: "pdf",
+    updatedAt: "2024-09-01",
   },
 ];
 
-// Helper functions for dates
 function getFutureDate(daysAhead: number): string {
   const d = new Date();
   d.setDate(d.getDate() + daysAhead);
@@ -325,27 +258,41 @@ function getPastDate(daysAgo: number): string {
   return d.toISOString().split('T')[0];
 }
 
-// Storage Manager Service
+function safeParse<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed !== null && parsed !== undefined ? parsed : fallback;
+  } catch (e) {
+    console.warn(`Error reading ${key} from localStorage, using fallback`, e);
+    return fallback;
+  }
+}
+
 export const storageService = {
-  // Initialize storage with demo data if empty
   init: (): void => {
-    if (!localStorage.getItem(STORAGE_KEYS.EVENTS)) {
-      localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(INITIAL_EVENTS));
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.REGISTRATIONS)) {
-      localStorage.setItem(STORAGE_KEYS.REGISTRATIONS, JSON.stringify(INITIAL_REGISTRATIONS));
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.ANNOUNCEMENTS)) {
-      localStorage.setItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(INITIAL_ANNOUNCEMENTS));
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.RESULTS)) {
-      localStorage.setItem(STORAGE_KEYS.RESULTS, JSON.stringify(INITIAL_RESULTS));
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.DOCUMENTS)) {
-      localStorage.setItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(INITIAL_DOCUMENTS));
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.CONFIG)) {
-      localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(DEFAULT_CONFIG));
+    try {
+      if (!localStorage.getItem(STORAGE_KEYS.EVENTS)) {
+        localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(INITIAL_EVENTS));
+      }
+      if (!localStorage.getItem(STORAGE_KEYS.REGISTRATIONS)) {
+        localStorage.setItem(STORAGE_KEYS.REGISTRATIONS, JSON.stringify(INITIAL_REGISTRATIONS));
+      }
+      if (!localStorage.getItem(STORAGE_KEYS.ANNOUNCEMENTS)) {
+        localStorage.setItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(INITIAL_ANNOUNCEMENTS));
+      }
+      if (!localStorage.getItem(STORAGE_KEYS.RESULTS)) {
+        localStorage.setItem(STORAGE_KEYS.RESULTS, JSON.stringify(INITIAL_RESULTS));
+      }
+      if (!localStorage.getItem(STORAGE_KEYS.DOCUMENTS)) {
+        localStorage.setItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(INITIAL_DOCUMENTS));
+      }
+      if (!localStorage.getItem(STORAGE_KEYS.CONFIG)) {
+        localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(DEFAULT_CONFIG));
+      }
+    } catch (err) {
+      console.error('Failed to initialize storageService:', err);
     }
   },
 
@@ -358,28 +305,16 @@ export const storageService = {
     localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(DEFAULT_CONFIG));
   },
 
-  // Configuration
   getConfig: (): ASConfig => {
-    try {
-      const data = localStorage.getItem(STORAGE_KEYS.CONFIG);
-      return data ? JSON.parse(data) : DEFAULT_CONFIG;
-    } catch {
-      return DEFAULT_CONFIG;
-    }
+    return safeParse<ASConfig>(STORAGE_KEYS.CONFIG, DEFAULT_CONFIG);
   },
 
   saveConfig: (config: ASConfig): void => {
     localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(config));
   },
 
-  // Events CRUD
   getEvents: (): ASEvent[] => {
-    try {
-      const data = localStorage.getItem(STORAGE_KEYS.EVENTS);
-      return data ? JSON.parse(data) : INITIAL_EVENTS;
-    } catch {
-      return INITIAL_EVENTS;
-    }
+    return safeParse<ASEvent[]>(STORAGE_KEYS.EVENTS, INITIAL_EVENTS);
   },
 
   getEventById: (id: string): ASEvent | undefined => {
@@ -401,19 +336,12 @@ export const storageService = {
   deleteEvent: (id: string): void => {
     const events = storageService.getEvents().filter((e) => e.id !== id);
     localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(events));
-    // Also remove associated registrations
     const registrations = storageService.getRegistrations().filter((r) => r.eventId !== id);
     localStorage.setItem(STORAGE_KEYS.REGISTRATIONS, JSON.stringify(registrations));
   },
 
-  // Registrations CRUD
   getRegistrations: (): Registration[] => {
-    try {
-      const data = localStorage.getItem(STORAGE_KEYS.REGISTRATIONS);
-      return data ? JSON.parse(data) : INITIAL_REGISTRATIONS;
-    } catch {
-      return INITIAL_REGISTRATIONS;
-    }
+    return safeParse<Registration[]>(STORAGE_KEYS.REGISTRATIONS, INITIAL_REGISTRATIONS);
   },
 
   getRegistrationsByEvent: (eventId: string): Registration[] => {
@@ -428,7 +356,6 @@ export const storageService = {
 
     const currentRegistrations = storageService.getRegistrationsByEvent(registration.eventId);
 
-    // Check if duplicate student for this event
     const existing = currentRegistrations.find(
       (r) =>
         r.studentFirstName.trim().toLowerCase() === registration.studentFirstName.trim().toLowerCase() &&
@@ -442,7 +369,6 @@ export const storageService = {
     const allRegistrations = storageService.getRegistrations();
 
     if (registration.id) {
-      // Update
       const index = allRegistrations.findIndex((r) => r.id === registration.id);
       if (index >= 0) {
         allRegistrations[index] = {
@@ -454,7 +380,6 @@ export const storageService = {
       }
     }
 
-    // Check capacity quota
     const isWaitlist = currentRegistrations.length >= event.maxSeats;
     const newReg: Registration = {
       ...registration,
@@ -499,14 +424,8 @@ export const storageService = {
     localStorage.setItem(STORAGE_KEYS.REGISTRATIONS, JSON.stringify(all));
   },
 
-  // Announcements CRUD
   getAnnouncements: (): Announcement[] => {
-    try {
-      const data = localStorage.getItem(STORAGE_KEYS.ANNOUNCEMENTS);
-      return data ? JSON.parse(data) : INITIAL_ANNOUNCEMENTS;
-    } catch {
-      return INITIAL_ANNOUNCEMENTS;
-    }
+    return safeParse<Announcement[]>(STORAGE_KEYS.ANNOUNCEMENTS, INITIAL_ANNOUNCEMENTS);
   },
 
   saveAnnouncement: (announcement: Announcement): Announcement => {
@@ -526,14 +445,8 @@ export const storageService = {
     localStorage.setItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(announcements));
   },
 
-  // Results CRUD
   getResults: (): CompetitionResult[] => {
-    try {
-      const data = localStorage.getItem(STORAGE_KEYS.RESULTS);
-      return data ? JSON.parse(data) : INITIAL_RESULTS;
-    } catch {
-      return INITIAL_RESULTS;
-    }
+    return safeParse<CompetitionResult[]>(STORAGE_KEYS.RESULTS, INITIAL_RESULTS);
   },
 
   saveResult: (result: CompetitionResult): CompetitionResult => {
@@ -553,17 +466,10 @@ export const storageService = {
     localStorage.setItem(STORAGE_KEYS.RESULTS, JSON.stringify(results));
   },
 
-  // Documents CRUD
   getDocuments: (): ASDocument[] => {
-    try {
-      const data = localStorage.getItem(STORAGE_KEYS.DOCUMENTS);
-      return data ? JSON.parse(data) : INITIAL_DOCUMENTS;
-    } catch {
-      return INITIAL_DOCUMENTS;
-    }
+    return safeParse<ASDocument[]>(STORAGE_KEYS.DOCUMENTS, INITIAL_DOCUMENTS);
   },
 
-  // Statistics calculation per student for annual AS report
   getStudentStats: (): StudentStatsSummary[] => {
     const registrations = storageService.getRegistrations();
     const events = storageService.getEvents();
@@ -620,5 +526,4 @@ export const storageService = {
   },
 };
 
-// Auto initialize on load
 storageService.init();
