@@ -1,152 +1,183 @@
 import { useEffect, useState } from 'react';
-import { Expense, ExpenseCategory } from './types';
-import { getAllExpenses, saveExpense, deleteExpense } from './services/db';
+import { ASEvent, Registration, Announcement, CompetitionResult, ASDocument, ASConfig } from './types';
+import { storageService } from './services/storageService';
 import { Header } from './components/Header';
-import { BottomNav, TabType } from './components/BottomNav';
-import { ExpenseList } from './components/ExpenseList';
-import { ExpenseForm } from './components/ExpenseForm';
-import { SummaryDashboard } from './components/SummaryDashboard';
-import { CategoryGuideModal } from './components/CategoryGuideModal';
-import { Calculator, Plus } from 'lucide-react';
+import { BottomNav } from './components/BottomNav';
+
+// Public components
+import { NewsFeed } from './components/public/NewsFeed';
+import { CalendarView } from './components/public/CalendarView';
+import { RegistrationModule } from './components/public/RegistrationModule';
+import { DocumentsView } from './components/public/DocumentsView';
+import { ResultsView } from './components/public/ResultsView';
+
+// Admin components
+import { AdminLoginModal } from './components/admin/AdminLoginModal';
+import { EventManager } from './components/admin/EventManager';
+import { AttendanceSheet } from './components/admin/AttendanceSheet';
+import { StatisticsView } from './components/admin/StatisticsView';
+import { ContentManager } from './components/admin/ContentManager';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<TabType>('list');
-  const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
-  const [selectedGuideCategory, setSelectedGuideCategory] = useState<ExpenseCategory | undefined>(undefined);
-  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<string>('news');
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
+  const [isAdminLoginModalOpen, setIsAdminLoginModalOpen] = useState(false);
 
-  // Chargement des dépenses depuis IndexedDB
-  const loadExpenses = async () => {
-    try {
-      const data = await getAllExpenses();
-      setExpenses(data);
-    } catch (err) {
-      console.error("Erreur de chargement IndexedDB:", err);
-    } finally {
-      setLoading(false);
-    }
+  // Data states
+  const [events, setEvents] = useState<ASEvent[]>([]);
+  const [registrations, setRegistrations] = useState<Registration[]>([]);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [results, setResults] = useState<CompetitionResult[]>([]);
+  const [documents, setDocuments] = useState<ASDocument[]>([]);
+  const [config, setConfig] = useState<ASConfig>(storageService.getConfig());
+
+  // Registration modal state
+  const [selectedEventForRegister, setSelectedEventForRegister] = useState<ASEvent | null>(null);
+
+  const loadData = () => {
+    setEvents(storageService.getEvents());
+    setRegistrations(storageService.getRegistrations());
+    setAnnouncements(storageService.getAnnouncements());
+    setResults(storageService.getResults());
+    setDocuments(storageService.getDocuments());
+    setConfig(storageService.getConfig());
   };
 
   useEffect(() => {
-    loadExpenses();
+    storageService.init();
+    loadData();
   }, []);
 
-  const handleSaveExpense = async (expense: Expense) => {
-    await saveExpense(expense);
-    await loadExpenses();
-    setEditingExpense(null);
-    setActiveTab('list');
+  const activeSpace: 'public' | 'admin' = activeTab.startsWith('admin_') ? 'admin' : 'public';
+
+  const handleAdminLoginSuccess = () => {
+    setIsAdminLoggedIn(true);
+    setIsAdminLoginModalOpen(false);
+    setActiveTab('admin_attendance');
   };
 
-  const handleDeleteExpense = async (id: string) => {
-    if (window.confirm("Êtes-vous sûr de vouloir supprimer cette dépense et son justificatif archivé ?")) {
-      await deleteExpense(id);
-      await loadExpenses();
-    }
+  const handleAdminLogout = () => {
+    setIsAdminLoggedIn(false);
+    setActiveTab('news');
   };
 
-  const handleEditExpense = (expense: Expense) => {
-    setEditingExpense(expense);
-    setActiveTab('add');
+  const handleOpenRegister = (event: ASEvent) => {
+    setSelectedEventForRegister(event);
   };
 
-  const totalAmount = expenses.reduce((sum, item) => sum + item.amount, 0);
+  const handleSaveEvent = (evt: ASEvent) => {
+    storageService.saveEvent(evt);
+    loadData();
+  };
+
+  const handleDeleteEvent = (id: string) => {
+    storageService.deleteEvent(id);
+    loadData();
+  };
 
   return (
-    <div className="min-h-screen bg-gray-100 text-gray-900 font-sans flex flex-col antialiased">
-      {/* Header Mobile Sticky */}
-      <Header totalAmount={totalAmount} />
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col antialiased pb-20 md:pb-8">
+      {/* Navigation Header */}
+      <Header
+        config={config}
+        activeSpace={activeSpace}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        isAdminLoggedIn={isAdminLoggedIn}
+        onOpenAdminLogin={() => setIsAdminLoginModalOpen(true)}
+        onAdminLogout={handleAdminLogout}
+      />
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-md w-full mx-auto pb-6">
-        {loading ? (
-          <div className="p-8 text-center text-xs text-gray-500">
-            Chargement de vos données d'archivage fiscal...
+      {/* Main Content View Container */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 pt-6">
+        {/* PUBLIC SPACE VIEWS */}
+        {activeTab === 'news' && <NewsFeed announcements={announcements} />}
+
+        {activeTab === 'calendar' && (
+          <CalendarView
+            events={events}
+            registrations={registrations}
+            onOpenRegister={handleOpenRegister}
+          />
+        )}
+
+        {activeTab === 'results' && <ResultsView results={results} />}
+
+        {activeTab === 'documents' && <DocumentsView documents={documents} config={config} />}
+
+        {/* ADMIN SPACE VIEWS (Protected) */}
+        {activeSpace === 'admin' && !isAdminLoggedIn ? (
+          <div className="bg-white rounded-3xl p-10 text-center border border-slate-200 shadow-sm max-w-lg mx-auto space-y-4 my-8">
+            <div className="w-16 h-16 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mx-auto text-2xl">
+              🔒
+            </div>
+            <h2 className="text-xl font-extrabold text-slate-900">Espace Réservé aux Professeurs d'EPS</h2>
+            <p className="text-xs text-slate-500">
+              Veuillez saisir votre code d'accès administrateur AS pour accéder au suivi des présences et à la gestion des rencontres.
+            </p>
+            <button
+              onClick={() => setIsAdminLoginModalOpen(true)}
+              className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md transition-all"
+            >
+              Se Connecter à l'Espace EPS (Code: EPS2025)
+            </button>
           </div>
         ) : (
           <>
-            {activeTab === 'list' && (
-              <ExpenseList
-                expenses={expenses}
-                onEdit={handleEditExpense}
-                onDelete={handleDeleteExpense}
-                onAddNew={() => {
-                  setEditingExpense(null);
-                  setActiveTab('add');
-                }}
+            {activeTab === 'admin_events' && (
+              <EventManager
+                events={events}
+                onSaveEvent={handleSaveEvent}
+                onDeleteEvent={handleDeleteEvent}
+                teachers={config.teachers}
               />
             )}
 
-            {activeTab === 'add' && (
-              <ExpenseForm
-                initialExpense={editingExpense}
-                initialCategory={selectedGuideCategory}
-                onSave={handleSaveExpense}
-                onCancel={() => {
-                  setEditingExpense(null);
-                  setActiveTab('list');
-                }}
-              />
+            {activeTab === 'admin_attendance' && (
+              <AttendanceSheet events={events} config={config} />
             )}
 
-            {activeTab === 'summary' && (
-              <SummaryDashboard
-                expenses={expenses}
-                onNavigateToGuide={() => setActiveTab('guide')}
-              />
-            )}
+            {activeTab === 'admin_stats' && <StatisticsView />}
 
-            {activeTab === 'guide' && (
-              <CategoryGuideModal
-                onSelectCategory={(cat) => {
-                  setSelectedGuideCategory(cat);
-                  setEditingExpense(null);
-                  setActiveTab('add');
-                }}
+            {activeTab === 'admin_content' && (
+              <ContentManager
+                announcements={announcements}
+                results={results}
+                config={config}
+                onRefresh={loadData}
               />
-            )}
-
-            {activeTab === 'km_calc' && (
-              <div className="pb-24 pt-2 px-4 max-w-md mx-auto space-y-4">
-                <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm space-y-3">
-                  <div className="flex items-center gap-2 text-france-blue border-b pb-2">
-                    <Calculator className="w-5 h-5" />
-                    <h2 className="font-bold text-base">Barème Kilométrique Impôts - Fiscale 2026</h2>
-                  </div>
-                  <p className="text-xs text-gray-600 leading-relaxed">
-                    Le barème kilométrique officiel permet de déduire les frais de transport (carburant, assurance, amortissement, entretien).
-                  </p>
-                  <div className="bg-blue-50 p-3 rounded-xl border border-blue-100 text-xs text-blue-900 space-y-1">
-                    <p className="font-semibold">• Majoration véhicule 100% électrique : +20%</p>
-                    <p className="font-semibold">• Trajet domicile-travail : limité à 40 km / jour sans justificatif spécial</p>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setSelectedGuideCategory('km');
-                      setEditingExpense(null);
-                      setActiveTab('add');
-                    }}
-                    className="w-full py-3 bg-france-blue text-white rounded-xl text-xs font-bold shadow-md hover:bg-blue-900 transition-colors flex items-center justify-center gap-2"
-                  >
-                    <Plus className="w-4 h-4" /> Enregistrer un trajet kilométrique
-                  </button>
-                </div>
-              </div>
             )}
           </>
         )}
       </main>
 
-      {/* Bottom Bar Navigation Mobile */}
+      {/* Quick Registration Modal */}
+      {selectedEventForRegister && (
+        <RegistrationModule
+          event={selectedEventForRegister}
+          onClose={() => setSelectedEventForRegister(null)}
+          onSuccess={() => {
+            loadData();
+          }}
+        />
+      )}
+
+      {/* Admin Login Modal */}
+      {isAdminLoginModalOpen && (
+        <AdminLoginModal
+          currentCode={config.adminCode}
+          onLoginSuccess={handleAdminLoginSuccess}
+          onClose={() => setIsAdminLoginModalOpen(false)}
+        />
+      )}
+
+      {/* Bottom Navigation for Mobile */}
       <BottomNav
+        activeSpace={activeSpace}
         activeTab={activeTab}
-        setActiveTab={(tab) => {
-          if (tab === 'add' && activeTab !== 'add') {
-            setEditingExpense(null);
-          }
-          setActiveTab(tab);
-        }}
+        setActiveTab={setActiveTab}
+        isAdminLoggedIn={isAdminLoggedIn}
+        onOpenAdminLogin={() => setIsAdminLoginModalOpen(true)}
       />
     </div>
   );
