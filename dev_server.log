@@ -8,3 +8,4 @@
   ➜  Local:   http://localhost:3000/
   ➜  Network: http://192.168.0.2:3000/
 4:49:27 PM [vite] (client) hmr update /src/App.tsx, /src/index.css, /src/components/admin/StatisticsView.tsx, /src/components/admin/AttendanceSheet.tsx, /src/components/public/RegistrationModule.tsx, /src/components/admin/ContentManager.tsx
+6:14:34 PM [vite] (client) page reload src/main.tsx
