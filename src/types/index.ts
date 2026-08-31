@@ -1,55 +1,108 @@
-export type ExpenseCategory =
-  | 'km'              // Frais d'utilisation de véhicule personnel (Barème kilométrique)
-  | 'meals'           // Repas pris sur le lieu de travail / déplacements
-  | 'telework'        // Forfait / frais réels télétravail (bureau, électricité, internet)
-  | 'supplies'        // Matériel, fournitures, téléphonie, informatique
-  | 'training'        // Formations, documentation, cotisations syndicales / ordrales
-  | 'travel'          // Transport en commun, péages, hébergement, stationnement
-  | 'other';          // Autres frais professionnels exceptionnels
+export type CategoryCode = 'BG' | 'BF' | 'MG' | 'MF' | 'CG' | 'CF' | 'JG' | 'JF';
 
-export interface KmDetails {
-  vehicleType: 'car' | 'motorcycle' | 'moped'; // Voiture, Moto (>50cm3), Cyclomoteur (<=50cm3)
-  fiscalPower: number; // CV fiscaux (ex: 3, 4, 5, 6, 7+)
-  distanceKm: number;  // Distance parcourue pour ce trajet
-  tripPurpose: string; // Ex: Trajet domicile-travail, Client Dupont
-  isElectric?: boolean; // Majoration de 20% pour véhicules 100% électriques
+export interface CategoryOption {
+  code: CategoryCode;
+  label: string;
 }
 
-export interface MealDetails {
-  totalCost: number;     // Prix total payé pour le repas
-  allowanceDeduction: number; // Valeur du repas pris à domicile (5,35 € en 2024/2025)
-  deductibleAmount: number;   // Montant réellement déductible (Prix payé - Forfait domicile)
-}
+export const CATEGORY_OPTIONS: CategoryOption[] = [
+  { code: 'BG', label: 'Benjamin Garçon (BG)' },
+  { code: 'BF', label: 'Benjamine Fille (BF)' },
+  { code: 'MG', label: 'Minime Garçon (MG)' },
+  { code: 'MF', label: 'Minime Fille (MF)' },
+  { code: 'CG', label: 'Cadet Garçon (CG)' },
+  { code: 'CF', label: 'Cadette Fille (CF)' },
+  { code: 'JG', label: 'Junior Garçon (JG)' },
+  { code: 'JF', label: 'Juniore Fille (JF)' },
+];
 
-export interface Expense {
+export type TransportType = 'bus' | 'minibus' | 'sur_place' | 'rdv_site' | 'covoiturage';
+
+export interface ASEvent {
   id: string;
-  date: string;          // YYYY-MM-DD
-  category: ExpenseCategory;
   title: string;
-  description?: string;
-  amount: number;        // Montant déductible retenu (€)
-  kmDetails?: KmDetails;
-  mealDetails?: MealDetails;
-  receiptDataUrl?: string;  // Image Base64 / PDF archivé
-  receiptFileName?: string; // Nom du fichier d'origine
-  archived: boolean;
-  createdAt: number;
-}
-
-export interface TaxCategoryInfo {
-  id: ExpenseCategory;
-  name: string;
-  iconName: string;
+  sport: string;
+  eventType: 'mercredi_rencontre' | 'entrainement' | 'stage' | 'evenement_special';
+  date: string; // YYYY-MM-DD
+  startTime: string; // HH:mm
+  endTime: string; // HH:mm
+  location: string;
+  transportType: TransportType;
+  maxSeats: number;
+  responsibleTeacher: string;
   description: string;
-  deductionRules: string[];
-  tips: string;
-  examples: string[];
+  pickupLocations: string[];
+  isCancelled?: boolean;
+  isArchived?: boolean;
+  categoriesAllowed?: CategoryCode[];
 }
 
-export interface TaxSimulationResult {
-  totalFraisReels: number;
-  estimatedNetIncome: number;
-  standardDeduction10: number; // Abattement forfaitaire de 10% (min 504€, max 14171€)
-  fraisReelsGain: number;       // Gain net d'assiette imposable si frais réels
-  isFraisReelsAdvantageous: boolean;
+export type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused' | 'pending';
+
+export interface Registration {
+  id: string;
+  eventId: string;
+  studentLastName: string;
+  studentFirstName: string;
+  studentClass: string;
+  category: CategoryCode;
+  pickupLocation: string;
+  emergencyPhone: string;
+  parentConsent: boolean;
+  registeredAt: string;
+  status: 'registered' | 'waitlist' | 'cancelled';
+  attendanceStatus?: AttendanceStatus;
+  attendanceNote?: string;
+}
+
+export interface Announcement {
+  id: string;
+  title: string;
+  content: string;
+  category: 'urgent' | 'resultat' | 'meteo' | 'info' | 'entrainement';
+  priority: 'high' | 'normal' | 'low';
+  date: string;
+  author: string;
+  pinned: boolean;
+}
+
+export interface CompetitionResult {
+  id: string;
+  title: string;
+  sport: string;
+  date: string;
+  level: 'district' | 'departemental' | 'academique' | 'national' | 'amicale';
+  rank: string;
+  summary: string;
+  participants: string[];
+  podium?: { rank: 1 | 2 | 3; name: string }[];
+}
+
+export interface ASDocument {
+  id: string;
+  title: string;
+  description: string;
+  category: 'inscription' | 'sante' | 'reglement' | 'autorisation';
+  fileType: 'pdf' | 'doc';
+  updatedAt: string;
+  contentTemplate?: string;
+}
+
+export interface ASConfig {
+  schoolName: string;
+  asName: string;
+  unssDistrict: string;
+  adminCode: string;
+  teachers: string[];
+}
+
+export interface StudentStatsSummary {
+  fullName: string;
+  studentClass: string;
+  category: CategoryCode;
+  totalRegistered: number;
+  totalPresent: number;
+  totalAbsent: number;
+  presenceRate: number;
+  sportsPracticed: string[];
 }
