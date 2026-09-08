@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CCF EPS 3x500m · Bac Pro</title>
+  <!-- Tailwind CSS & Bibliothèque QR Code CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    .tab-active { border-bottom: 3px solid #1e40af; color: #1e40af; font-weight: bold; }
+    select option { white-space: normal; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans min-h-screen pb-12">
+
+  <!-- EN-TÊTE PRINCIPAL -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex justify-between items-center">
+      <div>
+        <h1 class="text-base sm:text-lg font-black tracking-tight uppercase">CCF EPS · 3 x 500m</h1>
+        <p class="text-[11px] text-amber-400 font-medium">CA1 · Bac Pro (BO n° 18 du 1er mai 2025)</p>
+      </div>
+      <div class="flex items-center space-x-2">
+        <button id="btnRoleTeacher" onclick="requestTeacherAccess()" class="px-3 py-1 text-xs rounded-full bg-slate-700 text-slate-300 font-bold transition flex items-center gap-1">
+          <span>🔒 Espace Prof</span>
+        </button>
+        <button id="btnRoleStudent" onclick="switchRole('student')" class="px-3 py-1 text-xs rounded-full bg-blue-600 text-white font-bold transition">
+          Espace Élève
+        </button>
+        <button id="btnLockSession" onclick="lockTeacherSession()" class="hidden px-2 py-1 text-[10px] rounded bg-rose-600 hover:bg-rose-700 text-white font-bold transition">
+          Verrouiller
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MODAL DE VERROUILLAGE CODE PIN PROF (6666) -->
+  <div id="pinModal" class="fixed inset-0 bg-slate-900/70 z-50 flex items-center justify-center hidden p-4 backdrop-blur-xs">
+    <div class="bg-white rounded-xl shadow-xl max-w-xs w-full p-5 text-center space-y-4 border border-slate-200">
+      <div class="w-12 h-12 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center mx-auto text-xl font-bold">🔒</div>
+      <div>
+        <h3 class="text-base font-black text-slate-800 uppercase">Accès Enseignant</h3>
+        <p class="text-xs text-slate-500 mt-1">Saisissez le code PIN (6666) pour accéder aux évaluations certifiées.</p>
+      </div>
+      <form onsubmit="verifyTeacherPin(event)" class="space-y-3">
+        <input type="password" id="pinInput" maxlength="4" pattern="[0-9]*" inputmode="numeric" placeholder="••••" required class="w-full text-center text-2xl font-mono tracking-widest p-2 border-2 border-slate-300 rounded-lg focus:border-blue-600 focus:outline-none">
+        <div id="pinError" class="text-xs font-bold text-rose-600 hidden">Code erroné. Réessayez.</div>
+        <div class="flex gap-2">
+          <button type="button" onclick="closePinModal()" class="flex-1 py-2 text-xs font-bold rounded bg-slate-200 hover:bg-slate-300 text-slate-700">Annuler</button>
+          <button type="submit" class="flex-1 py-2 text-xs font-bold rounded bg-blue-600 hover:bg-blue-700 text-white shadow">Valider</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <main class="max-w-6xl mx-auto p-3 sm:p-4">
+
+    <!-- ==================================================================== -->
+    <!--                           ESPACE ENSEIGNANT                          -->
+    <!-- ==================================================================== -->
+    <section id="sectionTeacher" class="space-y-4 hidden">
+      <!-- Sous-onglets prof (Alignement Droite pour l'Admin) -->
+      <div class="flex border-b border-slate-300 bg-white rounded-t-lg shadow-sm">
+        <button onclick="switchTeacherTab('eval')" id="tabEval" class="flex-1 py-3 text-center text-xs sm:text-sm font-semibold tab-active">Grille Officielle CCF (/20)</button>
+        <button onclick="switchTeacherTab('admin')" id="tabAdmin" class="flex-1 py-3 text-center text-xs sm:text-sm font-semibold text-slate-500 border-l border-slate-200">Configuration Classe</button>
+      </div>
+
+      <!-- ONGLET 1 : GRILLE CCF -->
+      <div id="paneEval" class="bg-white p-3 sm:p-5 rounded-b-lg shadow-sm space-y-4">
+
+        <!-- Intégration de lien manuel (Alternative au Scan) -->
+        <div class="bg-blue-50 border border-blue-200 rounded p-3 flex flex-col sm:flex-row gap-2 items-center">
+          <span class="text-lg hidden sm:block">📥</span>
+          <input type="text" id="manualLinkInput" placeholder="Collez ici le lien Bilan partagé par l'élève (AirDrop/SMS)..." class="flex-1 w-full p-2 border border-blue-300 rounded text-xs font-mono focus:outline-none focus:border-blue-600">
+          <button onclick="processManualLink()" class="w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded uppercase shadow">Intégrer Bilan</button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 border-b pb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-800 uppercase">Évaluation Certificative CCF (CA1 - 3x500m)</h2>
+            <p class="text-[10px] text-slate-500">Recalcul automatique. Les contrats et degrés sont modifiables directement dans le tableau.</p>
+          </div>
+          <button onclick="exportGrilleCSV()" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded shadow">
+            Exporter CSV (Pronote / SIECLE)
+          </button>
+        </div>
+
+        <div id="emptyEvalState" class="text-center py-10">
+          <p class="text-sm font-bold text-slate-500">Aucun élève chargé dans la session.</p>
+          <p class="text-xs text-slate-400 mt-1">Rendez-vous dans l'onglet « Configuration Classe » pour importer votre fichier ou charger la démo.</p>
+        </div>
+
+        <div id="evalTableContainer" class="overflow-x-auto border border-slate-200 rounded hidden">
+          <table class="w-full text-[11px] text-left border-collapse">
+            <thead class="bg-slate-800 text-white text-[10px] uppercase">
+              <tr>
+                <th class="p-2 border border-slate-700 min-w-[130px]">Élève</th>
+                <th class="p-2 border border-slate-700 text-center">Contrat</th>
+                <th class="p-2 border border-slate-700 text-center">Visé</th>
+                <th class="p-2 border border-slate-700 text-center">C1</th>
+                <th class="p-2 border border-slate-700 text-center">C2</th>
+                <th class="p-2 border border-slate-700 text-center">C3</th>
+                <th class="p-2 border border-slate-700 text-center">Écart</th>
+                <th class="p-2 border border-slate-700 text-center bg-blue-900">AFLP2 (/5)</th>
+                <th class="p-2 border border-slate-700 min-w-[190px]">Allure - AFLP1 (/4)</th>
+                <th class="p-2 border border-slate-700 text-center">Chrono (/3)</th>
+                <th class="p-2 border border-slate-700 text-center bg-blue-900">AFLP1 (/7)</th>
+                <th class="p-2 border border-slate-700 min-w-[190px]">AFLP 4 (Rôles Sociaux)</th>
+                <th class="p-2 border border-slate-700 min-w-[190px]">AFLP 5 (Préparation)</th>
+                <th class="p-2 border border-slate-700 text-center bg-amber-900">Fil (/8)</th>
+                <th class="p-2 border border-slate-700 text-center bg-emerald-700 font-bold">TOTAL /20</th>
+              </tr>
+            </thead>
+            <tbody id="evalTableBody" class="divide-y divide-slate-200">
+              <!-- Rempli dynamiquement -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ONGLET 2 : CONFIGURATION CLASSE -->
+      <div id="paneAdmin" class="bg-white p-4 sm:p-5 rounded-b-lg shadow-sm space-y-4 hidden">
+        <div class="border-l-4 border-slate-600 pl-3">
+          <h2 class="text-sm sm:text-base font-bold text-slate-800 uppercase">Configuration Classe & Importation</h2>
+          <p class="text-xs text-slate-500">Préparez le Roster avant de le transmettre aux téléphones des élèves via QR Code.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-3 rounded border border-slate-200">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Téléverser fichier CSV (Pronote / SIECLE)</label>
+            <input type="file" id="csvFileInput" accept=".csv, text/csv, text/plain, application/vnd.ms-excel" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer">
+            <span class="text-[10px] text-slate-400 mt-1 block">Exclusion automatique des dates de naissance (RGPD).</span>
+          </div>
+          <div class="flex items-end space-x-2">
+            <button onclick="loadSampleRoster()" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded shadow-sm">Charger Démo</button>
+            <button onclick="clearRoster()" class="px-3 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold rounded shadow-sm">Vider Liste</button>
+          </div>
+        </div>
+
+        <form onsubmit="addManualStudent(event)" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs bg-slate-50 p-3 rounded border border-slate-200">
+          <input type="text" id="manualNom" placeholder="Nom" required class="p-2 border rounded border-slate-300">
+          <input type="text" id="manualPrenom" placeholder="Prénom" required class="p-2 border rounded border-slate-300">
+          <select id="manualSexe" class="p-2 border rounded border-slate-300">
+            <option value="F">Fille (F)</option>
+            <option value="G">Garçon (G)</option>
+          </select>
+          <select id="manualContrat" class="p-2 border rounded border-slate-300">
+            <option value="4/4">Contrat 4/4</option>
+            <option value="6/2">Contrat 6/2</option>
+            <option value="2/6">Contrat 2/6</option>
+          </select>
+          <button type="submit" class="col-span-2 sm:col-span-1 bg-blue-600 text-white font-bold py-2 rounded hover:bg-blue-700 shadow-sm">+ Ajouter</button>
+        </form>
+
+        <div class="border-t border-slate-200 pt-4 flex flex-col items-center space-y-3">
+          <button onclick="generateRosterQR()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs uppercase rounded shadow">
+            📱 Afficher le QR Code Classe pour les élèves
+          </button>
+          <div id="rosterQROutput" class="p-3 bg-white border border-slate-300 rounded shadow hidden flex flex-col items-center">
+            <div id="rosterQRCode"></div>
+            <span class="text-[10px] text-slate-400 mt-2 font-bold uppercase">À scanner avec l'appareil photo du téléphone</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!--                              ESPACE ÉLÈVE                            -->
+    <!-- ==================================================================== -->
+    <section id="sectionStudent" class="space-y-4">
+      <div id="emptyStudentState" class="bg-white p-5 rounded-lg shadow-sm border border-slate-200 text-center py-10">
+        <p class="text-sm font-bold text-slate-500">L'application n'est pas encore configurée.</p>
+        <p class="text-xs text-slate-400 mt-1">L'enseignant doit afficher le QR code de la classe pour charger les groupes.</p>
+      </div>
+
+      <div id="studentWorkflowContainer" class="hidden space-y-4">
+        <!-- Configuration Binôme -->
+        <div class="bg-white p-4 sm:p-5 rounded-lg shadow-sm border border-slate-200 space-y-3">
+          <div class="border-l-4 border-amber-500 pl-3">
+            <h2 class="text-sm sm:text-base font-bold text-slate-800 uppercase">Binôme de Course</h2>
+            <p class="text-xs text-slate-500">L'observateur chronomètre et évalue son partenaire après chaque course.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs mt-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Coureur :</label>
+              <select id="selectRunner" class="w-full p-2 border rounded border-slate-300 font-bold text-blue-800"></select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Observateur (Chrono / Juge) :</label>
+              <select id="selectObserver" class="w-full p-2 border rounded border-slate-300 font-semibold text-slate-700"></select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Temps visé 500m (mm:ss) :</label>
+              <input type="text" id="targetPaceInput" placeholder="ex: 02:15" class="w-full p-2 border rounded border-slate-300 font-mono">
+            </div>
+          </div>
+        </div>
+
+        <!-- Dashboard Course -->
+        <div class="bg-white p-5 rounded-lg shadow-sm border border-slate-200 text-center space-y-4">
+          <div class="flex justify-between items-center border-b pb-2">
+            <span id="currentPhaseBadge" class="px-3 py-1 rounded-full text-xs font-black bg-blue-100 text-blue-800 uppercase">Course 1 (500m)</span>
+            <span id="stepCounter" class="text-xs text-slate-500 font-bold">Étape 1 / 3</span>
+          </div>
+
+          <div class="py-2">
+            <div id="chronoDisplay" class="text-5xl sm:text-6xl font-black font-mono text-slate-900 tracking-tight">00:00.0</div>
+            <div id="splitFeedback" class="text-xs sm:text-sm font-bold text-slate-500 mt-2">Passage 250m : --:--</div>
+          </div>
+
+          <div class="flex justify-center gap-2">
+            <button id="btnStartStop" onclick="toggleChrono()" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm rounded-lg shadow uppercase transition">Démarrer</button>
+            <button id="btnSplit" onclick="recordSplit()" class="px-4 py-3 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs rounded-lg uppercase transition">Passage 250m</button>
+          </div>
+
+          <!-- Bilan Intermédiaire (Après chaque course) -->
+          <div id="intermediateEval" class="hidden bg-slate-50 border border-slate-200 rounded-lg p-4 text-left space-y-3 mt-4">
+            <h3 class="text-xs font-black uppercase text-slate-700 border-b pb-1" id="evalTitle">Bilan Intermédiaire</h3>
+            <div class="grid grid-cols-1 gap-3 text-xs">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Allure du coureur sur ce 500m :</label>
+                <select id="interAllureSelect" class="w-full p-2 border rounded border-slate-300 bg-white">
+                  <option value="1">D1 — S'épuise, marche ou s'arrête</option>
+                  <option value="2">D2 — Finit mais irrégulier (en deçà capacités)</option>
+                  <option value="3" selected>D3 — Régulier et maîtrisé</option>
+                  <option value="4">D4 — Gestion stratégique et maintien de cible</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Rôle Observateur sur ce passage :</label>
+                <select id="interAFLP4Select" class="w-full p-2 border rounded border-slate-300 bg-white">
+                  <option value="1">D1 — Aide constante / passivité</option>
+                  <option value="2">D2 — Assure le rôle avec guidage</option>
+                  <option value="3" selected>D3 — Autonome, valide les temps et les passages</option>
+                  <option value="4">D4 — Dynamique, régule et encourage le coureur</option>
+                </select>
+              </div>
+            </div>
+            <button onclick="saveIntermediateEval()" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase rounded transition">Valider & Passer à la Récupération</button>
+          </div>
+
+          <!-- Récupération 10 minutes -->
+          <div id="restModule" class="hidden bg-amber-50 border border-amber-200 rounded-lg p-4 text-left space-y-3 mt-4">
+            <div class="flex justify-between items-center">
+              <h3 class="text-xs font-black uppercase text-amber-900">Récupération active (10 min)</h3>
+              <span id="restTimerDisplay" class="text-xl font-mono font-black text-amber-700">10:00</span>
+            </div>
+            <p class="text-xs text-amber-900 font-bold mb-1">Bilan de la récupération observée :</p>
+            <select id="interAFLP5Select" class="w-full p-2 border rounded border-amber-300 bg-white text-xs">
+              <option value="1">D1 — Passif / s'assoit immédiatement</option>
+              <option value="2">D2 — Récupération discontinue / s'arrête</option>
+              <option value="3" selected>D3 — Marche active continue & hydratation</option>
+              <option value="4">D4 — Structuré, individualisé, trottine, étirements</option>
+            </select>
+            <button onclick="finishRestPeriod()" class="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs uppercase rounded shadow transition">
+              Valider &rarr; Course Suivante
+            </button>
+          </div>
+
+          <!-- Bilan Final (URL Hash Link) -->
+          <div id="studentSummaryBox" class="hidden bg-slate-50 border border-slate-300 rounded-lg p-4 space-y-4">
+            <h3 class="text-sm font-black text-slate-800 uppercase">Épreuve terminée !</h3>
+
+            <div class="text-xs grid grid-cols-3 gap-2 bg-white p-3 rounded border font-mono text-center shadow-sm">
+              <div>C1 : <strong id="resC1" class="text-blue-700">--</strong></div>
+              <div>C2 : <strong id="resC2" class="text-blue-700">--</strong></div>
+              <div>C3 : <strong id="resC3" class="text-blue-700">--</strong></div>
+              <div class="col-span-3 pt-2 border-t text-blue-900 text-sm font-black" id="resEcart">Écart Cumulé : -- sec</div>
+            </div>
+
+            <div class="bg-emerald-50 border-2 border-emerald-200 rounded p-3 text-center space-y-2">
+              <p class="text-[11px] font-bold text-emerald-800 uppercase">Professeur : Scannez ce QR Code avec l'appareil photo de votre téléphone.</p>
+              <div class="flex justify-center p-2 bg-white rounded shadow-sm mx-auto w-fit">
+                <div id="studentQRCode"></div>
+              </div>
+            </div>
+
+            <div class="flex gap-2">
+              <button onclick="shareExpressResult()" class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded shadow transition flex items-center justify-center gap-1">
+                📤 Partager le lien (AirDrop / Message)
+              </button>
+              <button onclick="copyExpressCode()" class="px-4 py-2.5 bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs rounded shadow transition" title="Copier le lien">
+                📋
+              </button>
+            </div>
+
+            <button onclick="resetStudentWorkflow()" class="w-full mt-2 py-3 bg-slate-800 hover:bg-slate-900 text-white font-black text-xs uppercase rounded-lg shadow transition">
+              🔄 Réinitialiser (Nouveau Coureur)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* ==========================================================================
+       GESTION URL HASH ROUTING & AUTHENTIFICATION (ROUCOULE METHOD)
+       ========================================================================== */
+    let teacherAuthenticated = false;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      checkTeacherAuth();
+      loadStorage();
+      processUrlHash();
+    });
+
+    function processUrlHash() {
+      const hash = window.location.hash;
+      if (!hash) return;
+
+      if (hash.startsWith('#data=')) {
+        try {
+          const parsed = JSON.parse(decodeURIComponent(hash.substring(6)));
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            appState.students = parsed;
+            saveStorage();
+            updateUIStates();
+            alert("✅ Liste de classe chargée avec succès !");
+          }
+        } catch(e) { console.error("Erreur de décodage roster."); }
+        history.replaceState(null, null, ' ');
+        switchRole('student');
+
+      } else if (hash.startsWith('#cdata=')) {
+        try {
+          const decoded = decodeURIComponent(hash.substring(7));
+          if (decoded) {
+            const parsed = decoded.split('|').map(str => {
+              const parts = str.split('~');
+              return {
+                id: parts[0], nom: parts[1], prenom: parts[2], sexe: parts[3], contrat: parts[4], targetTime: parts[5] || '',
+                c1: null, c2: null, c3: null, allureD: 'D3', aflp4D: 'D3', aflp5D: 'D3'
+              };
+            });
+            if (parsed.length > 0) {
+              appState.students = parsed;
+              saveStorage();
+              updateUIStates();
+              alert("✅ Liste de classe (version optimisée) chargée avec succès !");
+            }
+          }
+        } catch(e) { console.error("Erreur de décodage roster cdata."); }
+        history.replaceState(null, null, ' ');
+        switchRole('student');
+
+      } else if (hash.startsWith('#bilan=')) {
+        try {
+          const decoded = atob(hash.substring(7));
+          const parts = decoded.split('|');
+          if (parts.length >= 7) {
+            const s = appState.students.find(x => x.id === parts[0]);
+            if (s) {
+              s.c1 = parseInt(parts[1], 10);
+              s.c2 = parseInt(parts[2], 10);
+              s.c3 = parseInt(parts[3], 10);
+              s.allureD = parts[4];
+              s.aflp4D = parts[5];
+              s.aflp5D = parts[6];
+              saveStorage();
+              updateUIStates();
+              alert(`✅ Bilan enregistré avec succès pour ${s.nom} ${s.prenom} !`);
+            } else {
+              alert("❌ Erreur : L'élève n'a pas été trouvé dans votre liste. Assurez-vous que l'élève a bien scanné votre QR Code de classe.");
+            }
+          }
+        } catch(e) { alert("Erreur : Le lien du bilan est invalide ou corrompu."); }
+        history.replaceState(null, null, ' ');
+
+        // Routage automatique post-scan
+        if (teacherAuthenticated) switchRole('teacher');
+        else requestTeacherAccess();
+      }
+    }
+
+    /* Intégration Manuelle par Lien (Copier-Coller Prof) */
+    function processManualLink() {
+      const val = document.getElementById('manualLinkInput').value.trim();
+      if (val.includes('#bilan=')) {
+        window.location.hash = val.substring(val.indexOf('#bilan='));
+        processUrlHash();
+        document.getElementById('manualLinkInput').value = '';
+      } else {
+        alert("Lien invalide. Assurez-vous d'avoir collé le lien complet contenant '#bilan='.");
+      }
+    }
+
+    function checkTeacherAuth() {
+      const authTime = localStorage.getItem('eps_teacher_auth');
+      if (authTime && (Date.now() - parseInt(authTime) < 2 * 60 * 60 * 1000)) {
+        teacherAuthenticated = true;
+        document.getElementById('btnLockSession').classList.remove('hidden');
+      }
+    }
+
+    function requestTeacherAccess() {
+      if (teacherAuthenticated) switchRole('teacher');
+      else {
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinError').classList.add('hidden');
+        document.getElementById('pinModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('pinInput').focus(), 100);
+      }
+    }
+
+    function verifyTeacherPin(e) {
+      e.preventDefault();
+      if (document.getElementById('pinInput').value.trim() === "6666") {
+        teacherAuthenticated = true;
+        localStorage.setItem('eps_teacher_auth', Date.now().toString());
+        closePinModal();
+        document.getElementById('btnLockSession').classList.remove('hidden');
+        switchRole('teacher');
+      } else {
+        document.getElementById('pinError').classList.remove('hidden');
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinInput').focus();
+      }
+    }
+
+    function closePinModal() { document.getElementById('pinModal').classList.add('hidden'); }
+    function lockTeacherSession() {
+      teacherAuthenticated = false;
+      localStorage.removeItem('eps_teacher_auth');
+      document.getElementById('btnLockSession').classList.add('hidden');
+      switchRole('student');
+    }
+
+    /* ==========================================================================
+       MODÈLE DE DONNÉES & INTERFACE
+       ========================================================================== */
+    let appState = {
+      role: 'student',
+      students: [],
+      currentRaceIndex: 1,
+      chronoRunning: false,
+      chronoStartTime: 0,
+      chronoElapsedTime: 0,
+      timerInterval: null,
+      restSecondsLeft: 600,
+      restInterval: null,
+      runnerResults: {
+        c1: null, c2: null, c3: null,
+        evals: { allure: [], aflp4: [], aflp5: [] }
+      }
+    };
+
+    function saveStorage() { localStorage.setItem('eps_ccf_roster_v7', JSON.stringify(appState.students)); }
+    function loadStorage() {
+      const stored = localStorage.getItem('eps_ccf_roster_v7');
+      if (stored) { try { appState.students = JSON.parse(stored); } catch(e) { appState.students = []; } }
+      updateUIStates();
+    }
+
+    function updateUIStates() {
+      renderRosterSelects();
+      renderEvalTable();
+      const hasStudents = appState.students.length > 0;
+
+      document.getElementById('evalTableContainer').classList.toggle('hidden', !hasStudents);
+      document.getElementById('emptyEvalState').classList.toggle('hidden', hasStudents);
+      document.getElementById('studentWorkflowContainer').classList.toggle('hidden', !hasStudents);
+      document.getElementById('emptyStudentState').classList.toggle('hidden', hasStudents);
+    }
+
+    function switchRole(role) {
+      appState.role = role;
+      document.getElementById('sectionTeacher').classList.toggle('hidden', role !== 'teacher');
+      document.getElementById('sectionStudent').classList.toggle('hidden', role !== 'student');
+      document.getElementById('btnRoleTeacher').className = role === 'teacher' ? 'px-3 py-1 text-xs rounded-full bg-slate-200 text-slate-800 font-bold flex items-center gap-1' : 'px-3 py-1 text-xs rounded-full bg-slate-700 text-slate-300 font-bold transition flex items-center gap-1';
+      document.getElementById('btnRoleStudent').className = role === 'student' ? 'px-3 py-1 text-xs rounded-full bg-blue-600 text-white font-bold' : 'px-3 py-1 text-xs rounded-full bg-slate-700 text-slate-300 font-bold';
+      updateUIStates();
+    }
+
+    function switchTeacherTab(tab) {
+      ['Eval', 'Admin'].forEach(t => {
+        document.getElementById('pane' + t).classList.toggle('hidden', t.toLowerCase() !== tab);
+        document.getElementById('tab' + t).className = t.toLowerCase() === tab ? 'flex-1 py-3 text-center text-xs sm:text-sm font-semibold tab-active' : 'flex-1 py-3 text-center text-xs sm:text-sm font-semibold text-slate-500';
+      });
+      if(tab === 'eval') updateUIStates();
+    }
+
+    /* ==========================================================================
+       GESTION DES ÉLÈVES & PARSEUR CSV SANS DATES DE NAISSANCE
+       ========================================================================== */
+    function loadSampleRoster() {
+      appState.students = [
+        { id: '1', nom: 'PAYET', prenom: 'Lucas', sexe: 'G', contrat: '4/4', targetTime: "01:50", c1: 105, c2: 108, c3: 107, allureD: 'D3', aflp4D: 'D3', aflp5D: 'D3' },
+        { id: '2', nom: 'HOARAU', prenom: 'Emma', sexe: 'F', contrat: '6/2', targetTime: "02:25", c1: 140, c2: 144, c3: 142, allureD: 'D3', aflp4D: 'D4', aflp5D: 'D2' },
+        { id: '3', nom: 'FONTAINE', prenom: 'Noah', sexe: 'G', contrat: '2/6', targetTime: "01:35", c1: 95, c2: 96, c3: 98, allureD: 'D4', aflp4D: 'D2', aflp5D: 'D4' }
+      ];
+      saveStorage(); updateUIStates();
+    }
+
+    function clearRoster() {
+      if(confirm("Supprimer toute la liste des élèves ?")) {
+        appState.students = []; saveStorage(); updateUIStates();
+      }
+    }
+
+    function addManualStudent(e) {
+      e.preventDefault();
+      appState.students.push({
+        id: Math.random().toString(36).substr(2, 6),
+        nom: document.getElementById('manualNom').value.trim(),
+        prenom: document.getElementById('manualPrenom').value.trim(),
+        sexe: document.getElementById('manualSexe').value,
+        contrat: document.getElementById('manualContrat').value, targetTime: '',
+        c1: null, c2: null, c3: null, allureD: 'D3', aflp4D: 'D3', aflp5D: 'D3'
+      });
+      saveStorage(); updateUIStates(); e.target.reset();
+    }
+
+    document.getElementById('csvFileInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const lines = evt.target.result.split('\n');
+        const dateRegex = /^\d{1,4}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4}$/;
+        lines.forEach(line => {
+          let rawParts = line.split(/[,;\t]/).map(s => s.trim().replace(/^["']|["']$/g, ''));
+          let parts = rawParts.filter(p => p !== '' && !dateRegex.test(p));
+          if (parts.length >= 2 && parts[0] && parts[0].toLowerCase() !== 'nom') {
+            let sexe = 'G', contrat = '4/4', targetTime = '';
+            for (let i=2; i<parts.length; i++) {
+              let val = parts[i].toUpperCase();
+              if (val==='F'||val==='FILLE'||val==='FEMININ') { sexe='F'; }
+              else if (val==='G'||val==='M'||val==='GARCON'||val==='MASCULIN') { sexe='G'; }
+              if (val==='6/2'||val==='2/6'||val==='4/4') { contrat = val; }
+              if (/^\d{1,2}:\d{2}$/.test(val)) { targetTime = val; }
+            }
+            appState.students.push({
+              id: Math.random().toString(36).substr(2, 6),
+              nom: parts[0], prenom: parts[1]||'', sexe, contrat, targetTime,
+              c1: null, c2: null, c3: null, allureD: 'D3', aflp4D: 'D3', aflp5D: 'D3'
+            });
+          }
+        });
+        saveStorage(); updateUIStates();
+        alert("Liste importée avec succès.");
+      };
+      reader.readAsText(file);
+    });
+
+    function renderRosterSelects() {
+      const selR = document.getElementById('selectRunner'), selO = document.getElementById('selectObserver');
+      if (!selR || !selO) return;
+      selR.innerHTML = '<option value="">-- Choisir le Coureur --</option>';
+      selO.innerHTML = '<option value="">-- Choisir l\'Observateur --</option>';
+      appState.students.forEach(s => {
+        selR.innerHTML += `<option value="${s.id}">${s.nom} ${s.prenom} (${s.sexe}) - Contrat ${s.contrat}</option>`;
+        selO.innerHTML += `<option value="${s.id}">${s.nom} ${s.prenom}</option>`;
+      });
+    }
+
+    function generateRosterQR() {
+      const qrDiv = document.getElementById('rosterQRCode');
+      qrDiv.innerHTML = '';
+
+      try {
+        const compactStr = appState.students.map(s =>
+          [s.id, s.nom, s.prenom, s.sexe, s.contrat, s.targetTime || ''].join('~')
+        ).join('|');
+        const payload = encodeURIComponent(compactStr);
+        const baseUrl = window.location.href.split('#')[0];
+        const rosterUrl = baseUrl + '#cdata=' + payload;
+
+        new QRCode(qrDiv, {
+          text: rosterUrl,
+          width: 250,
+          height: 250,
+          correctLevel: QRCode.CorrectLevel.L
+        });
+        document.getElementById('rosterQROutput').classList.remove('hidden');
+      } catch (e) {
+        console.error(e);
+        alert("Erreur lors de la création du QR Code. Trop d'élèves ?");
+      }
+    }
+
+    /* ==========================================================================
+       DÉROULEMENT CHRONOMÈTRE & ÉVALUATION ÉLÈVE
+       ========================================================================== */
+    function toggleChrono() {
+      const btn = document.getElementById('btnStartStop');
+      if (!appState.chronoRunning) {
+        if (!document.getElementById('selectRunner').value) { alert("Sélectionnez d'abord le coureur et le juge !"); return; }
+        appState.chronoRunning = true;
+        appState.chronoStartTime = Date.now() - appState.chronoElapsedTime;
+        appState.timerInterval = setInterval(updateChronoDisplay, 50);
+        btn.textContent = 'ARRÊTER (500M)';
+        btn.className = 'px-6 py-3 bg-rose-600 hover:bg-rose-700 text-white font-black text-xs sm:text-sm rounded-lg shadow uppercase';
+      } else {
+        appState.chronoRunning = false;
+        clearInterval(appState.timerInterval);
+        showIntermediateEval();
+      }
+    }
+
+    function updateChronoDisplay() {
+      appState.chronoElapsedTime = Date.now() - appState.chronoStartTime;
+      const ms = Math.floor((appState.chronoElapsedTime % 1000)/100);
+      const m = Math.floor(appState.chronoElapsedTime / 60000);
+      const s = Math.floor((appState.chronoElapsedTime % 60000)/1000);
+      document.getElementById('chronoDisplay').textContent = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}.${ms}`;
+    }
+
+    function recordSplit() {
+      if (!appState.chronoRunning) return;
+      const m = Math.floor(appState.chronoElapsedTime / 60000);
+      const s = Math.floor((appState.chronoElapsedTime % 60000)/1000);
+      document.getElementById('splitFeedback').textContent = `Passage 250m : ${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+      document.getElementById('splitFeedback').className = "text-xs sm:text-sm font-extrabold text-blue-600 mt-2";
+    }
+
+    function resetChrono() {
+      appState.chronoRunning = false;
+      clearInterval(appState.timerInterval);
+      appState.chronoElapsedTime = 0;
+      document.getElementById('chronoDisplay').textContent = '00:00.0';
+      document.getElementById('splitFeedback').textContent = 'Passage 250m : --:--';
+      document.getElementById('splitFeedback').className = "text-xs sm:text-sm font-bold text-slate-500 mt-2";
+      const btn = document.getElementById('btnStartStop');
+      btn.textContent = 'DÉMARRER';
+      btn.className = 'px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm rounded-lg shadow uppercase transition';
+      btn.classList.remove('hidden');
+      document.getElementById('btnSplit').classList.remove('hidden');
+    }
+
+    function showIntermediateEval() {
+      document.getElementById('btnStartStop').classList.add('hidden');
+      document.getElementById('btnSplit').classList.add('hidden');
+      document.getElementById('evalTitle').textContent = `Bilan de la Course ${appState.currentRaceIndex}`;
+      document.getElementById('intermediateEval').classList.remove('hidden');
+
+      const finalSec = Math.round(appState.chronoElapsedTime / 1000);
+      if (appState.currentRaceIndex === 1) appState.runnerResults.c1 = finalSec;
+      if (appState.currentRaceIndex === 2) appState.runnerResults.c2 = finalSec;
+      if (appState.currentRaceIndex === 3) appState.runnerResults.c3 = finalSec;
+    }
+
+    function saveIntermediateEval() {
+      appState.runnerResults.evals.allure.push(parseInt(document.getElementById('interAllureSelect').value));
+      appState.runnerResults.evals.aflp4.push(parseInt(document.getElementById('interAFLP4Select').value));
+      document.getElementById('intermediateEval').classList.add('hidden');
+
+      if (appState.currentRaceIndex < 3) {
+        startRestCountdown();
+      } else {
+        calculateAveragedEval();
+        showFinalStudentSummary();
+      }
+    }
+
+    function startRestCountdown() {
+      document.getElementById('restModule').classList.remove('hidden');
+      appState.restSecondsLeft = 600;
+      clearInterval(appState.restInterval);
+      appState.restInterval = setInterval(() => {
+        appState.restSecondsLeft--;
+        const m = Math.floor(appState.restSecondsLeft / 60);
+        const s = appState.restSecondsLeft % 60;
+        document.getElementById('restTimerDisplay').textContent = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+        if (appState.restSecondsLeft <= 0) { clearInterval(appState.restInterval); alert("Fin des 10 minutes !"); }
+      }, 1000);
+    }
+
+    function finishRestPeriod() {
+      appState.runnerResults.evals.aflp5.push(parseInt(document.getElementById('interAFLP5Select').value));
+      clearInterval(appState.restInterval);
+      document.getElementById('restModule').classList.add('hidden');
+
+      appState.currentRaceIndex++;
+      document.getElementById('stepCounter').textContent = `Étape ${appState.currentRaceIndex} / 3`;
+      document.getElementById('currentPhaseBadge').textContent = `Course ${appState.currentRaceIndex} (500m)`;
+      resetChrono();
+    }
+
+    function calculateAveragedEval() {
+      const avg = arr => arr.length ? Math.ceil(arr.reduce((a, b) => a + b, 0) / arr.length) : 3;
+      appState.runnerResults.finalAllure = 'D' + avg(appState.runnerResults.evals.allure);
+      appState.runnerResults.finalAFLP4 = 'D' + avg(appState.runnerResults.evals.aflp4);
+      appState.runnerResults.finalAFLP5 = 'D' + avg(appState.runnerResults.evals.aflp5);
+    }
+
+    /* Génération Hash URL Bilan Élève */
+    function showFinalStudentSummary() {
+      document.getElementById('studentSummaryBox').classList.remove('hidden');
+      document.getElementById('resC1').textContent = formatSec(appState.runnerResults.c1);
+      document.getElementById('resC2').textContent = formatSec(appState.runnerResults.c2);
+      document.getElementById('resC3').textContent = formatSec(appState.runnerResults.c3);
+
+      const ecart = Math.abs(appState.runnerResults.c1 - appState.runnerResults.c2) + Math.abs(appState.runnerResults.c1 - appState.runnerResults.c3);
+      document.getElementById('resEcart').textContent = `Écart Cumulé : ${ecart} sec`;
+
+      const runnerId = document.getElementById('selectRunner').value;
+      const aD = appState.runnerResults.finalAllure;
+      const p4 = appState.runnerResults.finalAFLP4;
+      const p5 = appState.runnerResults.finalAFLP5;
+
+      const payloadStr = `${runnerId}|${appState.runnerResults.c1}|${appState.runnerResults.c2}|${appState.runnerResults.c3}|${aD}|${p4}|${p5}`;
+      const baseUrl = window.location.href.split('#')[0];
+      const resultUrl = baseUrl + '#bilan=' + btoa(payloadStr);
+
+      // QR Code pointant vers le Hash URL
+      document.getElementById('studentQRCode').innerHTML = '';
+      new QRCode(document.getElementById('studentQRCode'), { text: resultUrl, width: 200, height: 200 });
+
+      // Cacher le lien dans un dataset pour la fonction share
+      document.getElementById('studentSummaryBox').dataset.resultUrl = resultUrl;
+    }
+
+    function shareExpressResult() {
+      const url = document.getElementById('studentSummaryBox').dataset.resultUrl;
+      if (navigator.share) {
+        navigator.share({ title: 'Bilan CCF 3x500m', url: url }).catch(()=>{});
+      } else {
+        copyExpressCode();
+      }
+    }
+
+    function copyExpressCode() {
+      const url = document.getElementById('studentSummaryBox').dataset.resultUrl;
+      navigator.clipboard.writeText(url).then(() => alert("Le lien de votre bilan est copié !"));
+    }
+
+    function resetStudentWorkflow() {
+      appState.currentRaceIndex = 1;
+      appState.runnerResults = { c1: null, c2: null, c3: null, evals: { allure: [], aflp4: [], aflp5: [] } };
+      resetChrono();
+      document.getElementById('stepCounter').textContent = `Étape 1 / 3`;
+      document.getElementById('currentPhaseBadge').textContent = `Course 1 (500m)`;
+      document.getElementById('targetPaceInput').value = '';
+      document.getElementById('selectRunner').value = '';
+      document.getElementById('selectObserver').value = '';
+      document.getElementById('studentSummaryBox').classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function formatSec(sec) {
+      if(!sec) return '--:--';
+      return `${Math.floor(sec/60)}'${(sec%60).toString().padStart(2,'0')}`;
+    }
+
+    /* ==========================================================================
+       GESTION TABLEAU PROF & BARÈMES OFFICIELS
+       ========================================================================== */
+    function updateStudentContrat(id, v) { appState.students.find(s=>s.id===id).contrat = v; saveStorage(); renderEvalTable(); }
+    function updateStudentAllure(id, v) { appState.students.find(s=>s.id===id).allureD = v; saveStorage(); renderEvalTable(); }
+    function updateStudentAFLP4(id, v) { appState.students.find(s=>s.id===id).aflp4D = v; saveStorage(); renderEvalTable(); }
+    function updateStudentAFLP5(id, v) { appState.students.find(s=>s.id===id).aflp5D = v; saveStorage(); renderEvalTable(); }
+
+    function calcAFLP2(ecart) {
+      if (ecart === null || isNaN(ecart)) return 0;
+      if (ecart <= 15) return 5;
+      if (ecart <= 30) return 4;
+      if (ecart <= 50) return 2;
+      return 0.5;
+    }
+
+    function calcAFLP1Chrono(sexe, moySec) {
+      if (!moySec) return 0;
+      if (sexe === 'F') {
+        if (moySec<=122) return 3; if (moySec<=127) return 2.75; if (moySec<=132) return 2.5; if (moySec<=139) return 2.25;
+        if (moySec<=146) return 2; if (moySec<=154) return 1.75; if (moySec<=166) return 1.5; if (moySec<=180) return 1.25;
+        if (moySec<=188) return 1; if (moySec<=207) return 0.75; if (moySec<=220) return 0.5; if (moySec<=233) return 0.25;
+      } else {
+        if (moySec<=91) return 3; if (moySec<=93) return 2.75; if (moySec<=98) return 2.5; if (moySec<=104) return 2.25;
+        if (moySec<=111) return 2; if (moySec<=117) return 1.75; if (moySec<=123) return 1.5; if (moySec<=128) return 1.25;
+        if (moySec<=133) return 1; if (moySec<=142) return 0.75; if (moySec<=154) return 0.5; if (moySec<=165) return 0.25;
+      }
+      return 0;
+    }
+
+    function calcDegrePoints(degree, maxPts) {
+      if (maxPts === 4) { return degree==='D1'?1:degree==='D2'?2:degree==='D3'?3:4; }
+      if (maxPts === 6) { return degree==='D1'?1.5:degree==='D2'?3:degree==='D3'?4.5:6; }
+      if (maxPts === 2) { return degree==='D1'?0.5:degree==='D2'?1:degree==='D3'?1.5:2; }
+      return 0;
+    }
+
+    function renderEvalTable() {
+      const tbody = document.getElementById('evalTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      appState.students.forEach(s => {
+        const hasTimes = s.c1 && s.c2 && s.c3;
+        const ecart = hasTimes ? (Math.abs(s.c1 - s.c2) + Math.abs(s.c1 - s.c3)) : null;
+        const ptsAFLP2 = hasTimes ? calcAFLP2(ecart) : 0;
+        const moySec = hasTimes ? Math.round((s.c1 + s.c2 + s.c3) / 3) : null;
+        const ptsChrono = hasTimes ? calcAFLP1Chrono(s.sexe, moySec) : 0;
+        const ptsAllure = s.allureD === 'D4' ? 4 : (s.allureD === 'D3' ? 3 : (s.allureD === 'D2' ? 2 : 1));
+        const ptsAFLP1 = hasTimes ? (ptsAllure + ptsChrono) : 0;
+
+        const pAFLP4 = s.contrat === '6/2' ? 6 : (s.contrat === '2/6' ? 2 : 4);
+        const pAFLP5 = s.contrat === '6/2' ? 2 : (s.contrat === '2/6' ? 6 : 4);
+        const ptsFil = calcDegrePoints(s.aflp4D || 'D3', pAFLP4) + calcDegrePoints(s.aflp5D || 'D3', pAFLP5);
+        const total = hasTimes ? (ptsAFLP1 + ptsAFLP2 + ptsFil) : ptsFil;
+
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2 font-bold border">${s.nom} ${s.prenom} <span class="text-[9px] text-slate-400">(${s.sexe})</span></td>
+            <td class="p-1 border text-center">
+              <select onchange="updateStudentContrat('${s.id}', this.value)" class="p-1 text-[10px] font-bold border rounded bg-white text-slate-700">
+                <option value="4/4" ${s.contrat === '4/4' ? 'selected' : ''}>4/4</option><option value="6/2" ${s.contrat === '6/2' ? 'selected' : ''}>6/2</option><option value="2/6" ${s.contrat === '2/6' ? 'selected' : ''}>2/6</option>
+              </select>
+            </td>
+            <td class="p-2 border text-center font-mono font-bold text-blue-700">${s.targetTime || '-'}</td>
+            <td class="p-2 border text-center font-mono">${s.c1 ? formatSec(s.c1) : '-'}</td>
+            <td class="p-2 border text-center font-mono">${s.c2 ? formatSec(s.c2) : '-'}</td>
+            <td class="p-2 border text-center font-mono">${s.c3 ? formatSec(s.c3) : '-'}</td>
+            <td class="p-2 border text-center font-bold ${ecart <= 15 ? 'text-emerald-600' : (ecart > 50 ? 'text-rose-600' : 'text-slate-700')}">${ecart !== null ? ecart + 's' : '-'}</td>
+            <td class="p-2 border text-center font-bold text-blue-800 bg-blue-50">${ptsAFLP2.toFixed(1)}</td>
+
+            <td class="p-1 border">
+              <select onchange="updateStudentAllure('${s.id}', this.value)" class="w-full max-w-[190px] truncate p-1 text-[10px] border rounded bg-white text-slate-700 font-medium">
+                <option value="D1" ${s.allureD === 'D1' ? 'selected' : ''}>D1 (1 pt) — S'épuise, marche ou s'arrête</option><option value="D2" ${s.allureD === 'D2' ? 'selected' : ''}>D2 (2 pts) — Finit mais irrégulier</option><option value="D3" ${s.allureD === 'D3' ? 'selected' : ''}>D3 (3 pts) — Allure régulière et maîtrisée</option><option value="D4" ${s.allureD === 'D4' ? 'selected' : ''}>D4 (4 pts) — Gestion stratégique optimale</option>
+              </select>
+            </td>
+            <td class="p-2 border text-center font-mono">${ptsChrono.toFixed(2)}</td>
+            <td class="p-2 border text-center font-bold text-blue-800 bg-blue-50">${ptsAFLP1.toFixed(2)}</td>
+
+            <td class="p-1 border">
+              <select onchange="updateStudentAFLP4('${s.id}', this.value)" class="w-full max-w-[190px] truncate p-1 text-[10px] border rounded bg-white text-slate-700 font-medium">
+                <option value="D1" ${s.aflp4D === 'D1' ? 'selected' : ''}>D1 — Inconstant, aide permanente</option><option value="D2" ${s.aflp4D === 'D2' ? 'selected' : ''}>D2 — Rôle assuré avec guidage</option><option value="D3" ${s.aflp4D === 'D3' ? 'selected' : ''}>D3 — Autonome, contrôle passages 250m</option><option value="D4" ${s.aflp4D === 'D4' ? 'selected' : ''}>D4 — Assume rôles, initiatives</option>
+              </select>
+            </td>
+            <td class="p-1 border">
+              <select onchange="updateStudentAFLP5('${s.id}', this.value)" class="w-full max-w-[190px] truncate p-1 text-[10px] border rounded bg-white text-slate-700 font-medium">
+                <option value="D1" ${s.aflp5D === 'D1' ? 'selected' : ''}>D1 — Passif / s'assoit</option><option value="D2" ${s.aflp5D === 'D2' ? 'selected' : ''}>D2 — Échauffement succinct, récup discontinue</option><option value="D3" ${s.aflp5D === 'D3' ? 'selected' : ''}>D3 — Marche active 10 min & s'hydrate</option><option value="D4" ${s.aflp5D === 'D4' ? 'selected' : ''}>D4 — Structuré, individualisé, trot & étirements</option>
+              </select>
+            </td>
+            <td class="p-2 border text-center font-bold text-amber-800 bg-amber-50">${ptsFil.toFixed(1)}</td>
+            <td class="p-2 border font-black text-center text-sm ${total >= 10 ? 'text-emerald-700 bg-emerald-50' : 'text-rose-700 bg-rose-50'}">${total.toFixed(2)}</td>
+          </tr>
+        `;
+      });
+    }
+
+    function exportGrilleCSV() {
+      let csv = "Nom,Prenom,Sexe,Contrat,Tps_Vise,C1_sec,C2_sec,C3_sec,Ecart,AFLP2_5pts,Allure_4pts,Chrono_3pts,AFLP1_7pts,AFLP4_deg,AFLP5_deg,Fil_8pts,TOTAL_20pts\n";
+      appState.students.forEach(s => {
+        const hasTimes = s.c1 && s.c2 && s.c3;
+        const ecart = hasTimes ? (Math.abs(s.c1 - s.c2) + Math.abs(s.c1 - s.c3)) : '';
+        const ptsAFLP2 = hasTimes ? calcAFLP2(ecart) : 0;
+        const moySec = hasTimes ? Math.round((s.c1 + s.c2 + s.c3) / 3) : 0;
+        const ptsChrono = hasTimes ? calcAFLP1Chrono(s.sexe, moySec) : 0;
+        const ptsAllure = s.allureD === 'D4' ? 4 : (s.allureD === 'D3' ? 3 : (s.allureD === 'D2' ? 2 : 1));
+        const ptsAFLP1 = hasTimes ? (ptsAllure + ptsChrono) : 0;
+        const pAFLP4 = s.contrat === '6/2' ? 6 : (s.contrat === '2/6' ? 2 : 4);
+        const pAFLP5 = s.contrat === '6/2' ? 2 : (s.contrat === '2/6' ? 6 : 4);
+        const ptsFil = calcDegrePoints(s.aflp4D || 'D3', pAFLP4) + calcDegrePoints(s.aflp5D || 'D3', pAFLP5);
+        const total = hasTimes ? (ptsAFLP1 + ptsAFLP2 + ptsFil) : ptsFil;
+
+        csv += `"${s.nom}","${s.prenom}","${s.sexe}","${s.contrat}","${s.targetTime || ''}",${s.c1 || ''},${s.c2 || ''},${s.c3 || ''},${ecart},${ptsAFLP2},${ptsAllure},${ptsChrono.toFixed(2)},${ptsAFLP1.toFixed(2)},"${s.aflp4D || 'D3'}","${s.aflp5D || 'D3'}",${ptsFil},${total.toFixed(2)}\n`;
+      });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `Notes_CCF_3x500_EPS_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+  </script>
+</body>
+</html>
